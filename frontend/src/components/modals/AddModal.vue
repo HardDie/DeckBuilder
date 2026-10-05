@@ -253,7 +253,7 @@ const loadGameStyle = () => {
     return
   }
   api.games
-    .read({ gameId })
+    .read({}, gameId)
     .then(res => {
       if (token === gameToken) {
         gameStyle.value = {
@@ -429,7 +429,7 @@ watch(isModalModel, val => {
 
   if (props.entityType === 'decks') {
     api.decks
-      .deckSuggestions({ gameId: route.params.gameId })
+      .suggestions(route.params.gameId)
       .then(res => (decksSuggestions.value = [{ label: null, value: null }, ...res.data]))
   }
   clearFile()

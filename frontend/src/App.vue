@@ -1,6 +1,6 @@
 <template>
   <n-dialog-provider>
-    <router-view :key="router.path" />
+    <router-view :key="route.path" />
     <migration-overlay />
   </n-dialog-provider>
 </template>
@@ -12,7 +12,7 @@ import { useSystemStore } from '@/stores/system'
 import MigrationOverlay from '@/components/MigrationOverlay.vue'
 
 const systemStore = useSystemStore()
-const router = useRoute()
+const route = useRoute()
 
 onMounted(() => {
   systemStore.fetchVersion()

@@ -13,13 +13,11 @@ export const useItemsStore = defineStore('items', () => {
   // isImportPending shows the import progress dialog (ImportOverlay) instead of the spinner.
   const isImportPending = ref(false)
 
-  function fetchItems(requestData) {
+  // params are the route params: { gameId, collectionId, deckId }, as the level needs.
+  function fetchItems(params) {
     isItemsLoading.value = true
     return api[mainStore.itemType]
-      .list({
-        ...requestData,
-        config: { sort: mainStore.sort, search: mainStore.search },
-      })
+      .list(params, { sort: mainStore.sort, search: mainStore.search })
       .then(response => {
         items.value = response.data
         itemsMeta.value = response.meta
@@ -29,8 +27,8 @@ export const useItemsStore = defineStore('items', () => {
       })
   }
 
-  function fetchItem(requestData) {
-    return api[mainStore.itemType].read(requestData).then(response => response.data)
+  function fetchItem(params, id) {
+    return api[mainStore.itemType].read(params, id).then(response => response.data)
   }
 
   const addItem = payload => {
@@ -48,13 +46,9 @@ export const useItemsStore = defineStore('items', () => {
     }
   }
 
-  const replaceItem = payload => {
-    items.value = items.value.map(item => {
-      if (item.id === payload.oldId) {
-        return payload
-      }
-      return item
-    })
+  // replaceItem swaps the item that had oldId: a rename changes a string id.
+  const replaceItem = (oldId, payload) => {
+    items.value = items.value.map(item => (String(item.id) === String(oldId) ? payload : item))
   }
 
   function clearItems() {
@@ -62,8 +56,8 @@ export const useItemsStore = defineStore('items', () => {
     itemsMeta.value = {}
   }
 
-  const deleteItem = payload => {
-    const deleted = items.value.find(el => String(el.id) === payload.id)
+  const deleteItem = id => {
+    const deleted = items.value.find(el => String(el.id) === String(id))
 
     if (!deleted) {
       return
@@ -80,57 +74,57 @@ export const useItemsStore = defineStore('items', () => {
     }
   }
 
-  function fetchCreateItem(requestData) {
+  function fetchCreateItem(params, body) {
     isApiPending.value = true
     return api[mainStore.itemType]
-      .create(requestData)
+      .create(params, body)
       .then(response => addItem(response.data))
       .finally(() => {
         isApiPending.value = false
       })
   }
 
-  function fetchEditItem(requestData) {
+  function fetchEditItem(params, id, body) {
     isApiPending.value = true
     return api[mainStore.itemType]
-      .update(requestData)
-      .then(response => replaceItem({ ...response.data, oldId: requestData.id }))
+      .update(params, id, body)
+      .then(response => replaceItem(id, response.data))
       .finally(() => {
         isApiPending.value = false
       })
   }
 
-  function fetchDeleteItem(requestData) {
-    return api[mainStore.itemType].delete(requestData).then(() => deleteItem(requestData))
+  function fetchDeleteItem(params, id) {
+    return api[mainStore.itemType].delete(params, id).then(() => deleteItem(id))
   }
 
-  function fetchImportGame(requestData) {
+  function fetchImportGame(name, path) {
     isImportPending.value = true
     return api.games
-      .import(requestData)
+      .import(name, path)
       .then(response => addItem(response.data))
       .finally(() => {
         isImportPending.value = false
       })
   }
 
-  function fetchExportGame(requestData) {
+  function fetchExportGame(id) {
     isApiPending.value = true
-    return api.games.export(requestData).finally(() => {
+    return api.games.export(id).finally(() => {
       isApiPending.value = false
     })
   }
 
-  function fetchDuplicateGame(requestData) {
+  function fetchDuplicateGame(id, name) {
     isApiPending.value = true
     return api.games
-      .duplicate(requestData)
+      .duplicate(id, name)
       .then(response => addItem(response.data))
       .finally(() => (isApiPending.value = false))
   }
 
-  function fetchGenerateGame(requestData) {
-    return api.games.generate({ ...requestData, body: { sortOrder: mainStore.sort } })
+  function fetchGenerateGame(id) {
+    return api.games.generate(id, mainStore.sort)
   }
 
   return {

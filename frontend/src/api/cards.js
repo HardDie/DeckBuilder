@@ -1,66 +1,25 @@
 import { List, Create, Read, Update, Delete } from '../../wailsjs/go/card/Card'
-import { withBindingError, writeRequestFromBody } from '@/api/wails'
+import { withBindingError, writeRequest } from '@/api/wails'
 
-function cardID(requestData) {
-  return Number(requestData.cardId || requestData.id || 0)
-}
-
+// p is the route params: { gameId, collectionId, deckId }. Card ids are integers.
 export default {
-  list(requestData) {
-    const config = requestData.config || {}
+  list(p, { sort, search }) {
+    return withBindingError(List(p.gameId, p.collectionId, p.deckId, sort, search))
+  },
+  read(p, id) {
+    return withBindingError(Read(p.gameId, p.collectionId, p.deckId, Number(id)))
+  },
+  create(p, body) {
     return withBindingError(
-      List(
-        requestData.gameId || '',
-        requestData.collectionId || '',
-        requestData.deckId || '',
-        config.sort || '',
-        config.search || '',
-      ),
+      writeRequest(body).then(req => Create(p.gameId, p.collectionId, p.deckId, req)),
     )
   },
-  read(requestData) {
+  update(p, id, body) {
     return withBindingError(
-      Read(
-        requestData.gameId || '',
-        requestData.collectionId || '',
-        requestData.deckId || '',
-        cardID(requestData),
-      ),
+      writeRequest(body).then(req => Update(p.gameId, p.collectionId, p.deckId, Number(id), req)),
     )
   },
-  create(requestData) {
-    return withBindingError(
-      writeRequestFromBody(requestData.body).then(req =>
-        Create(
-          requestData.gameId || '',
-          requestData.collectionId || '',
-          requestData.deckId || '',
-          req,
-        ),
-      ),
-    )
-  },
-  update(requestData) {
-    return withBindingError(
-      writeRequestFromBody(requestData.body).then(req =>
-        Update(
-          requestData.gameId || '',
-          requestData.collectionId || '',
-          requestData.deckId || '',
-          cardID(requestData),
-          req,
-        ),
-      ),
-    )
-  },
-  delete(requestData) {
-    return withBindingError(
-      Delete(
-        requestData.gameId || '',
-        requestData.collectionId || '',
-        requestData.deckId || '',
-        cardID(requestData),
-      ),
-    )
+  delete(p, id) {
+    return withBindingError(Delete(p.gameId, p.collectionId, p.deckId, Number(id)))
   },
 }

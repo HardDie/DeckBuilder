@@ -1,31 +1,21 @@
 import { List, Create, Read, Update, Delete } from '../../wailsjs/go/collection/Collection'
-import { withBindingError, writeRequestFromBody } from '@/api/wails'
+import { withBindingError, writeRequest } from '@/api/wails'
 
+// p is the route params: { gameId }.
 export default {
-  list(requestData) {
-    const config = requestData.config || {}
-    return withBindingError(List(requestData.gameId || '', config.sort || '', config.search || ''))
+  list(p, { sort, search }) {
+    return withBindingError(List(p.gameId, sort, search))
   },
-  read(requestData) {
-    return withBindingError(
-      Read(requestData.gameId || '', requestData.collectionId || requestData.id || ''),
-    )
+  read(p, id) {
+    return withBindingError(Read(p.gameId, id))
   },
-  create(requestData) {
-    return withBindingError(
-      writeRequestFromBody(requestData.body).then(req => Create(requestData.gameId || '', req)),
-    )
+  create(p, body) {
+    return withBindingError(writeRequest(body).then(req => Create(p.gameId, req)))
   },
-  update(requestData) {
-    return withBindingError(
-      writeRequestFromBody(requestData.body).then(req =>
-        Update(requestData.gameId || '', requestData.collectionId || requestData.id || '', req),
-      ),
-    )
+  update(p, id, body) {
+    return withBindingError(writeRequest(body).then(req => Update(p.gameId, id, req)))
   },
-  delete(requestData) {
-    return withBindingError(
-      Delete(requestData.gameId || '', requestData.collectionId || requestData.id || ''),
-    )
+  delete(p, id) {
+    return withBindingError(Delete(p.gameId, id))
   },
 }

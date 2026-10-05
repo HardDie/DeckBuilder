@@ -7,8 +7,10 @@ export const useStore = defineStore('main', () => {
   const sort = ref('name')
   const search = ref('')
 
-  const breadcrumbPathItems = ref([])
-  const pathItems = ref([])
+  // breadcrumbs are the levels above the list: [{ name, to }], to is a route location.
+  const breadcrumbs = ref([])
+  // breadcrumbsToken ignores names that arrive after the user moved on.
+  let breadcrumbsToken = 0
 
   function setItemType(type) {
     itemType.value = type
@@ -22,59 +24,45 @@ export const useStore = defineStore('main', () => {
     search.value = val
   }
 
-  function setPathItems(val) {
-    pathItems.value = val
-  }
-
-  async function fetchPathItems(path) {
-    const prepPath = path.split('/').slice(1)
-    pathItems.value = prepPath
-    const onlyIds = prepPath.filter((el, idx) => idx % 2 !== 0)
-    breadcrumbPathItems.value = await Promise.all(
-      onlyIds.map((pathEl, idx, arr) => {
-        switch (idx) {
-          case 0:
-            return api.games.read({ gameId: arr[0] }).then(response => response.data.name)
-          case 1:
-            return api.collections
-              .read({
-                gameId: arr[0],
-                collectionId: arr[1],
-              })
-              .then(response => response.data.name)
-          case 2:
-            return api.decks
-              .read({
-                gameId: arr[0],
-                collectionId: arr[1],
-                deckId: arr[2],
-              })
-              .then(response => response.data.name)
-          case 3:
-            return api.cards
-              .read({
-                gameId: arr[0],
-                collectionId: arr[1],
-                deckId: arr[2],
-                cardId: arr[3],
-              })
-              .then(response => response.data.name)
-          default:
-            return 'unknown'
-        }
-      }),
+  function loadBreadcrumbs({ gameId, collectionId, deckId }) {
+    const token = ++breadcrumbsToken
+    const levels = []
+    if (gameId) {
+      levels.push({
+        read: () => api.games.read({}, gameId),
+        to: { name: 'collections', params: { gameId } },
+      })
+    }
+    if (collectionId) {
+      levels.push({
+        read: () => api.collections.read({ gameId }, collectionId),
+        to: { name: 'decks', params: { gameId, collectionId } },
+      })
+    }
+    if (deckId) {
+      levels.push({
+        read: () => api.decks.read({ gameId, collectionId }, deckId),
+        to: { name: 'cards', params: { gameId, collectionId, deckId } },
+      })
+    }
+    return Promise.all(
+      levels.map(level => level.read().then(res => ({ name: res.data.name, to: level.to }))),
     )
+      .then(crumbs => {
+        if (token === breadcrumbsToken) {
+          breadcrumbs.value = crumbs
+        }
+      })
+      .catch(() => {})
   }
 
   return {
     itemType,
     sort,
     setItemType,
-    breadcrumbPathItems,
-    pathItems,
-    fetchPathItems,
+    breadcrumbs,
+    loadBreadcrumbs,
     setSort,
-    setPathItems,
     search,
     setSearch,
   }

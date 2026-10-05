@@ -41,50 +41,25 @@ export function base64ToBlob(base64, type) {
   return new Blob([bytes], { type })
 }
 
-async function imageFileBytes(file) {
-  if (!(file instanceof Blob)) {
-    return ''
-  }
-  return fileToBase64(file)
-}
-
 function formCount(value) {
-  if (value === null || value === undefined || value === '') {
-    return 1
-  }
   const n = parseInt(value, 10)
   // A card is at least one copy; the backend clamps the same way.
   return Number.isFinite(n) && n >= 1 ? n : 1
 }
 
-function formVariables(value) {
-  if (value == null || value === '') {
-    return null
-  }
-  if (typeof value === 'object' && !(value instanceof Blob)) {
-    return value
-  }
-  try {
-    const parsed = JSON.parse(value)
-    if (parsed && typeof parsed === 'object') {
-      return parsed
-    }
-  } catch {
-    // match HTTP CreateHandler
-  }
-  throw new Error('Bad variables json')
-}
-
-export async function writeRequestFromBody(body) {
+// writeRequest turns the add dialog's form into a catalog.WriteRequest.
+// variables is an object; an empty one is sent as null.
+export async function writeRequest(body) {
   const file = body?.imageFile
   const hasFile = file instanceof Blob && file.size > 0
+  const variables = body?.variables
   return {
     name: body?.name || '',
     description: body?.description || '',
     image: hasFile ? '' : body?.image || '',
-    imageFile: hasFile ? await imageFileBytes(file) : null,
+    imageFile: hasFile ? await fileToBase64(file) : null,
     count: formCount(body?.count),
-    variables: formVariables(body?.variables),
+    variables: variables && Object.keys(variables).length ? variables : null,
     // null: a deck follows the game; a game gets the default (ADR 029).
     cardScale: typeof body?.cardScale === 'number' ? body.cardScale : null,
     backShadow: typeof body?.backShadow === 'boolean' ? body.backShadow : null,

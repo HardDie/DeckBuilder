@@ -123,7 +123,8 @@ async function main() {
     for (const shot of shots) {
       if (shot.open) {
         await cardNamed(page, shot.open).locator('img').click()
-        await page.waitForURL(url => url.pathname === shot.url, { waitUntil: 'commit' })
+        // Hash history: the route is after #, the page path stays /.
+        await page.waitForURL(url => url.hash === `#${shot.url}`, { waitUntil: 'commit' })
       }
       await cardNamed(page, shot.wait).waitFor()
       await imagesReady(page)

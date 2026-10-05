@@ -119,7 +119,7 @@ const migrationStore = useMigrationStore()
 // After a conversion run, reload: converted games lose their warning badge.
 watch(
   () => migrationStore.finished,
-  () => itemsStore.fetchItems({ ...route.params }),
+  () => itemsStore.fetchItems(route.params),
 )
 const replaceStore = useReplaceStore()
 
@@ -138,7 +138,8 @@ const contentRef = ref(null)
 
 onMounted(() => {
   mainStore.setItemType(route.name)
-  itemsStore.fetchItems({ ...route.params })
+  mainStore.loadBreadcrumbs(route.params)
+  itemsStore.fetchItems(route.params)
   // A render still running from before this view opened keeps its dialog.
   api.system
     .checkStatus()
@@ -162,52 +163,23 @@ watch(isDuplicateModal, val => {
   }
 })
 
-const currentPathId = computed(() => {
-  let thisId
-
-  switch (mainStore.itemType) {
-    case 'games':
-      thisId = 'gameId'
-      break
-    case 'collections':
-      thisId = 'collectionId'
-      break
-    case 'decks':
-      thisId = 'deckId'
-      break
-    case 'cards':
-      thisId = 'cardId'
-      break
-    default:
-      thisId = undefined
-  }
-  return thisId
-})
-
 const openAddModal = id => {
   if (id) {
-    itemsStore
-      .fetchItem({
-        ...route.params,
-        [currentPathId.value]: id,
-      })
-      .then(response => {
-        tempItem.value = response
-        isAddModal.value = true
-      })
+    itemsStore.fetchItem(route.params, id).then(response => {
+      tempItem.value = response
+      isAddModal.value = true
+    })
   } else {
     isAddModal.value = true
   }
 }
 
 const onAdd = ({ mode, data }) => {
-  const action = mode === 'create' ? itemsStore.fetchCreateItem : itemsStore.fetchEditItem
-  action({
-    body: data,
-    ...route.params,
-    [currentPathId.value]: tempItem.value?.id,
-    id: tempItem.value?.id,
-  })
+  const request =
+    mode === 'create'
+      ? itemsStore.fetchCreateItem(route.params, data)
+      : itemsStore.fetchEditItem(route.params, tempItem.value.id, data)
+  request
     .then(() => {
       if (mode === 'create') {
         contentRef.value.$el.scrollTop = contentRef.value.$el.scrollHeight
@@ -219,21 +191,16 @@ const onAdd = ({ mode, data }) => {
 }
 
 const openDuplicateModal = id => {
-  itemsStore.fetchItem({ [currentPathId.value]: id }).then(response => {
+  itemsStore.fetchItem(route.params, id).then(response => {
     tempItem.value = response
     isDuplicateModal.value = true
   })
 }
 
 const onDuplicate = name => {
-  itemsStore
-    .fetchDuplicateGame({
-      [currentPathId.value]: tempItem.value.id,
-      body: { name },
-    })
-    .finally(() => {
-      isDuplicateModal.value = false
-    })
+  itemsStore.fetchDuplicateGame(tempItem.value.id, name).finally(() => {
+    isDuplicateModal.value = false
+  })
 }
 
 const dialog = useDialog()
@@ -250,12 +217,7 @@ const onDeleteItem = id => {
     positiveText: 'Delete',
     negativeText: 'Cancel',
     showIcon: false,
-    onPositiveClick: () =>
-      itemsStore.fetchDeleteItem({
-        ...route.params,
-        [currentPathId.value]: id,
-        id,
-      }),
+    onPositiveClick: () => itemsStore.fetchDeleteItem(route.params, id),
   })
 }
 
@@ -265,13 +227,13 @@ const importName = ref('')
 const onImport = data => {
   const file = data.path.split(/[\\/]/).pop()
   importName.value = data.name || file.replace(/\.zip$/i, '')
-  itemsStore.fetchImportGame(data).then(() => {
+  itemsStore.fetchImportGame(data.name, data.path).then(() => {
     isImportModal.value = false
   })
 }
 
 const onExport = id => {
-  itemsStore.fetchExportGame({ [currentPathId.value]: id })
+  itemsStore.fetchExportGame(id)
 }
 
 // renderName titles the render dialog (RenderOverlay) while a render runs; null hides it.
@@ -288,7 +250,7 @@ const onGenerate = id => {
         migrationStore.askForRender(game?.name || id, res.data.notConverted)
         return
       }
-      itemsStore.fetchGenerateGame({ [currentPathId.value]: id }).then(() => {
+      itemsStore.fetchGenerateGame(id).then(() => {
         renderName.value = game?.name || id
       })
     })
@@ -296,7 +258,7 @@ const onGenerate = id => {
 }
 
 const onFilters = () => {
-  itemsStore.fetchItems({ ...route.params })
+  itemsStore.fetchItems(route.params)
 }
 
 const onReplace = data => {
@@ -324,8 +286,18 @@ const imageWarning = item => {
   return parts.length ? `${parts.join(' ')} Rendering needs every image.` : ''
 }
 
+// childLevel is the list a click on an item opens, and the param that item's id fills.
+const childLevel = {
+  games: { name: 'collections', param: 'gameId' },
+  collections: { name: 'decks', param: 'collectionId' },
+  decks: { name: 'cards', param: 'deckId' },
+}
+
 const onItemClick = id => {
-  router.push(`${route.path}/${mainStore.itemType}/${id}`.replace('//', '/'))
+  const child = childLevel[mainStore.itemType]
+  if (child) {
+    router.push({ name: child.name, params: { ...route.params, [child.param]: id } })
+  }
 }
 
 onBeforeUnmount(() => {

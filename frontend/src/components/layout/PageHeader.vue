@@ -54,13 +54,13 @@
     </n-drawer>
     <span class="page-header__path">
       <n-breadcrumb class="breadcrumb-path">
-        <n-breadcrumb-item @click="onBreadcrumbItemClick(0)">DeckBuilder</n-breadcrumb-item>
+        <n-breadcrumb-item @click="router.push({ name: 'games' })">DeckBuilder</n-breadcrumb-item>
         <n-breadcrumb-item
-          v-for="(path, idx) in mainStore.breadcrumbPathItems"
-          :key="idx + 1"
-          @click="onBreadcrumbItemClick(idx + 1)"
+          v-for="crumb in mainStore.breadcrumbs"
+          :key="crumb.to.name"
+          @click="router.push(crumb.to)"
         >
-          {{ path }}
+          {{ crumb.name }}
         </n-breadcrumb-item>
       </n-breadcrumb>
     </span>
@@ -227,10 +227,6 @@ const onSearch = val => {
   searchTimeout = setTimeout(() => {
     emit('on-filters')
   }, 200)
-}
-
-const onBreadcrumbItemClick = idx => {
-  router.push(`/${mainStore.pathItems.slice(0, idx * 2).join('/')}`)
 }
 
 const openDeveloperPage = event => {

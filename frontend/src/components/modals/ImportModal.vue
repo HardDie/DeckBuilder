@@ -117,8 +117,11 @@ watch(isModalModel, val => {
   }
 })
 
+// Drop is on only while the dialog is open; closing it already turned it off.
 onBeforeUnmount(() => {
-  OnFileDropOff()
+  if (props.show) {
+    OnFileDropOff()
+  }
 })
 
 const onImport = () => {

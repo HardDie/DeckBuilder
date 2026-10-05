@@ -1,56 +1,27 @@
 import { List, ListAllUnique, Create, Read, Update, Delete } from '../../wailsjs/go/deck/Deck'
-import { withBindingError, writeRequestFromBody } from '@/api/wails'
+import { withBindingError, writeRequest } from '@/api/wails'
 
+// p is the route params: { gameId, collectionId }.
 export default {
-  list(requestData) {
-    const config = requestData.config || {}
+  list(p, { sort, search }) {
+    return withBindingError(List(p.gameId, p.collectionId, sort, search))
+  },
+  read(p, id) {
+    return withBindingError(Read(p.gameId, p.collectionId, id))
+  },
+  create(p, body) {
+    return withBindingError(writeRequest(body).then(req => Create(p.gameId, p.collectionId, req)))
+  },
+  update(p, id, body) {
     return withBindingError(
-      List(
-        requestData.gameId || '',
-        requestData.collectionId || '',
-        config.sort || '',
-        config.search || '',
-      ),
+      writeRequest(body).then(req => Update(p.gameId, p.collectionId, id, req)),
     )
   },
-  read(requestData) {
-    return withBindingError(
-      Read(
-        requestData.gameId || '',
-        requestData.collectionId || '',
-        requestData.deckId || requestData.id || '',
-      ),
-    )
+  delete(p, id) {
+    return withBindingError(Delete(p.gameId, p.collectionId, id))
   },
-  create(requestData) {
-    return withBindingError(
-      writeRequestFromBody(requestData.body).then(req =>
-        Create(requestData.gameId || '', requestData.collectionId || '', req),
-      ),
-    )
-  },
-  update(requestData) {
-    return withBindingError(
-      writeRequestFromBody(requestData.body).then(req =>
-        Update(
-          requestData.gameId || '',
-          requestData.collectionId || '',
-          requestData.deckId || requestData.id || '',
-          req,
-        ),
-      ),
-    )
-  },
-  delete(requestData) {
-    return withBindingError(
-      Delete(
-        requestData.gameId || '',
-        requestData.collectionId || '',
-        requestData.deckId || requestData.id || '',
-      ),
-    )
-  },
-  deckSuggestions(requestData) {
-    return withBindingError(ListAllUnique(requestData.gameId || ''))
+  // suggestions lists every deck of the game once, for copying one into a collection.
+  suggestions(gameId) {
+    return withBindingError(ListAllUnique(gameId))
   },
 }

@@ -108,8 +108,8 @@ const gamesApi = {
   list() {
     return listOf(games)
   },
-  read(requestData) {
-    return one(games, requestData.gameId || requestData.id)
+  read(p, id) {
+    return one(games, id)
   },
 }
 
@@ -117,8 +117,8 @@ const collectionsApi = {
   list() {
     return listOf(collections)
   },
-  read(requestData) {
-    return one(collections, requestData.collectionId || requestData.id)
+  read(p, id) {
+    return one(collections, id)
   },
 }
 
@@ -126,10 +126,10 @@ const decksApi = {
   list() {
     return listOf(decks)
   },
-  read(requestData) {
-    return one(decks, requestData.deckId || requestData.id)
+  read(p, id) {
+    return one(decks, id)
   },
-  deckSuggestions() {
+  suggestions() {
     return listOf(decks)
   },
 }
@@ -139,8 +139,8 @@ const cardsApi = {
     const cardsTotal = cards.reduce((sum, card) => sum + (card.count || 0), 0)
     return listOf(cards, cardsTotal)
   },
-  read(requestData) {
-    return one(cards, requestData.cardId || requestData.id)
+  read(p, id) {
+    return one(cards, id)
   },
 }
 
@@ -172,7 +172,6 @@ export default {
     clearResults: () => Promise.resolve({ data: 0 }),
     previewImage: () => Promise.resolve(''),
   },
-  search: { list: idle },
   // No game to convert, so the conversion overlay never covers a screenshot.
   migration: {
     pending: () => Promise.resolve({ data: [] }),
