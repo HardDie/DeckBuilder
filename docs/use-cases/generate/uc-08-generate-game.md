@@ -8,7 +8,7 @@
 
 ## Main scenario (happy path)
 
-1. Client calls `generator.Game(gameID, sortOrder, scale)`. `sortOrder` is optional. Scale below 1 becomes 1.
+1. Client calls `generator.Game(gameID, sortOrder)`. `sortOrder` is optional.
 2. The call returns after validating the game and listing cards.
 3. `result/<gameID>/` is created if missing; a goroutine plans pages with `internal/render/generate` (TTS Custom Deck grid up to 10×7; last face slot is the hidden image, so 69 playable cards per page), draws them with `internal/render/sheet`, and writes a separate back file plus JSON (`internal/tts_entity` save fields `FaceURL` / `BackURL` / `NumWidth` / `NumHeight`).
 4. Image URLs in JSON are **`file:///` local paths** (TTS accepts path/URL). See [ADR 005](../../architecture/005-tts-generate-local-paths.md) and [ADR 007](../../architecture/007-tts-official-api.md).

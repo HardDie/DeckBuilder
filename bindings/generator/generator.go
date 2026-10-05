@@ -18,14 +18,9 @@ func New(svc compose.Generator) *Generator {
 }
 
 // Game starts generate and returns. Drawing continues in a goroutine.
-// Scale below 1 becomes 1, matching the old HTTP handler.
-func (g *Generator) Game(gameID, sortOrder string, scale int) error {
-	if scale < 1 {
-		scale = 1
-	}
+func (g *Generator) Game(gameID, sortOrder string) error {
 	return g.svc.GenerateGame(gameID, compose.GenerateGameRequest{
 		SortOrder: sortOrder,
-		Scale:     scale,
 	})
 }
 

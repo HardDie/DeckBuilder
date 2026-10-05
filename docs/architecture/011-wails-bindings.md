@@ -46,7 +46,6 @@ Images and TTS stay on HTTP. Catalog CRUD is Wails only.
 * It returns the created game.
 * `generator.Game` starts generate and returns.
 * Drawing continues in a goroutine.
-* Scale below 1 becomes 1.
 
 Wails JSON turns a missing `imageFile` into `[]`; HTTP `GetFileFromMultipart` uses `nil`. Bindings must pass `WriteRequest.ImageBytes()` (empty → nil), not the raw slice.
 

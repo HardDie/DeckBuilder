@@ -63,7 +63,7 @@ func TestGenerateWritesGameFolder(t *testing.T) {
 	}
 	w := raidWorld()
 	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
-		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
+		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func runReport(t *testing.T, w *fake.World) {
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
 	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
-		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
+		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestGenerateRejectsOverlap(t *testing.T) {
 	w := raidWorld()
 	gate := gateTTS{Speech: fake.Speech{World: w}, release: make(chan struct{})}
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, gate)
-	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+	req := compose.GenerateGameRequest{SortOrder: "name"}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
 		t.Fatal(err)
@@ -185,7 +185,7 @@ func TestGenerateStop(t *testing.T) {
 	w := raidWorld()
 	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Migrations{World: w}, fake.Speech{World: w})
-	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+	req := compose.GenerateGameRequest{SortOrder: "name"}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
 		t.Fatal(err)
@@ -242,7 +242,7 @@ func TestGenerateRecoversPanic(t *testing.T) {
 	tts := panicTTS{Speech: fake.Speech{World: w}, armed: &atomic.Bool{}}
 	tts.armed.Store(true)
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, tts)
-	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+	req := compose.GenerateGameRequest{SortOrder: "name"}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
 		t.Fatal(err)
@@ -265,7 +265,7 @@ func TestGenerateReleasesAfterError(t *testing.T) {
 	w := raidWorld()
 	face := w.Collections[0].Decks[0].Cards[0].Face
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
-	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+	req := compose.GenerateGameRequest{SortOrder: "name"}
 
 	// Fails before the goroutine starts.
 	if err := gen.GenerateGame("missing", req); err == nil {
@@ -371,7 +371,7 @@ func TestGenerateNeedsWebP(t *testing.T) {
 	cfg.SetDataPath(t.TempDir())
 	progress.Reset()
 	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
-		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
+		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name"})
 	if !errors.Is(err, apperr.ErrImagesNotConverted) {
 		t.Fatalf("got %v, want ErrImagesNotConverted", err)
 	}
@@ -394,7 +394,7 @@ func TestClearResults(t *testing.T) {
 	w := raidWorld()
 	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Migrations{World: w}, fake.Speech{World: w})
-	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+	req := compose.GenerateGameRequest{SortOrder: "name"}
 
 	// Nothing rendered yet: nothing to free.
 	if size, err := gen.ClearResults(); err != nil || size != 0 {

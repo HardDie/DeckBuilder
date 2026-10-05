@@ -6,8 +6,8 @@ export function ClearResults() {
   return window['go']['generator']['Generator']['ClearResults']();
 }
 
-export function Game(arg1, arg2, arg3) {
-  return window['go']['generator']['Generator']['Game'](arg1, arg2, arg3);
+export function Game(arg1, arg2) {
+  return window['go']['generator']['Generator']['Game'](arg1, arg2);
 }
 
 export function Stop() {

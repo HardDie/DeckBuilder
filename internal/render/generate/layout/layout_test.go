@@ -25,7 +25,7 @@ func TestPagesNamesAndCell(t *testing.T) {
 	pages, backs, err := layout.Pages(dir, []layout.Deck{
 		{ID: "bandits", Back: back, Faces: [][]byte{face}, Shadow: true},
 		{ID: "crew", Back: back, Faces: [][]byte{face, face}},
-	}, 1)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestPagesSecondPageKeepsCell(t *testing.T) {
 	for i := range faces {
 		faces[i] = face
 	}
-	pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "pile", Back: face, Faces: faces}}, 1)
+	pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "pile", Back: face, Faces: faces}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,23 +73,18 @@ func TestPagesSecondPageKeepsCell(t *testing.T) {
 	}
 }
 
-func TestCellScaleAndWideHeader(t *testing.T) {
-	face := webpBytes(t, 8, 12, color.RGBA{G: 10, A: 255})
-	w, h := cell(t, face, 2)
-	if w != 4 || h != 6 {
-		t.Fatalf("scaled %dx%d", w, h)
-	}
-	w, h = cell(t, webpBytes(t, 2000, 100, color.RGBA{A: 255}), 1)
+func TestCellWideHeader(t *testing.T) {
+	w, h := cell(t, webpBytes(t, 2000, 100, color.RGBA{A: 255}))
 	if w != 1000 || h != 50 {
 		t.Fatalf("wide %dx%d", w, h)
 	}
 }
 
-func cell(t *testing.T, raw []byte, scale int) (int, int) {
+func cell(t *testing.T, raw []byte) (int, int) {
 	t.Helper()
 	pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{
 		ID: "d", Back: raw, Faces: [][]byte{raw},
-	}}, scale)
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,44 +119,41 @@ func TestPagesNameFollowsContent(t *testing.T) {
 	otherBack := webpBytes(t, 8, 12, color.RGBA{G: 90, A: 255})
 	big := webpBytes(t, 16, 24, color.RGBA{R: 200, A: 255})
 
-	name := func(faces [][]byte, back []byte, scale int, shadow bool) string {
+	name := func(faces [][]byte, back []byte, shadow bool) string {
 		t.Helper()
-		pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Back: back, Faces: faces, Shadow: shadow}}, scale)
+		pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Back: back, Faces: faces, Shadow: shadow}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return filepath.Base(pages[0].SheetPath)
 	}
-	base := name([][]byte{red, blue}, back, 1, true)
+	base := name([][]byte{red, blue}, back, true)
 
-	if got := name([][]byte{red, blue}, back, 1, true); got != base {
+	if got := name([][]byte{red, blue}, back, true); got != base {
 		t.Fatalf("same input, different name: %s vs %s", got, base)
 	}
 	tests := []struct {
 		name string
 		got  string
 	}{
-		{"order", name([][]byte{blue, red}, back, 1, true)},
-		{"face", name([][]byte{red, red}, back, 1, true)},
-		{"face_count", name([][]byte{red, blue, red}, back, 1, true)},
-		{"back", name([][]byte{red, blue}, otherBack, 1, true)},
-		{"shadow", name([][]byte{red, blue}, back, 1, false)},
-		{"cell", name([][]byte{big, blue}, back, 1, true)},
+		{"order", name([][]byte{blue, red}, back, true)},
+		{"face", name([][]byte{red, red}, back, true)},
+		{"face_count", name([][]byte{red, blue, red}, back, true)},
+		{"back", name([][]byte{red, blue}, otherBack, true)},
+		{"shadow", name([][]byte{red, blue}, back, false)},
+		{"cell", name([][]byte{big, blue}, back, true)},
 	}
 	for _, tt := range tests {
 		if tt.got == base {
 			t.Errorf("%s change kept the name %s", tt.name, base)
 		}
 	}
-	if name([][]byte{big, blue}, back, 2, true) == name([][]byte{big, blue}, back, 1, true) {
-		t.Error("scale change kept the name")
-	}
 }
 
 // Every stored image is WebP (ADR 027); rendering reads nothing else.
 // Any other format is an ImageError naming the deck.
 func TestPagesReadsOnlyWebP(t *testing.T) {
-	if w, h := cell(t, webpBytes(t, 8, 12, color.RGBA{A: 255}), 1); w != 8 || h != 12 {
+	if w, h := cell(t, webpBytes(t, 8, 12, color.RGBA{A: 255})); w != 8 || h != 12 {
 		t.Fatalf("webp %dx%d", w, h)
 	}
 	img := image.NewRGBA(image.Rect(0, 0, 8, 12))
@@ -178,7 +170,7 @@ func TestPagesReadsOnlyWebP(t *testing.T) {
 		"gif":          encode(func(b *bytes.Buffer) error { return gif.Encode(b, image.NewPaletted(img.Rect, palette.Plan9), nil) }),
 		"not an image": []byte("not an image"),
 	} {
-		_, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Faces: [][]byte{raw}}}, 1)
+		_, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Faces: [][]byte{raw}}})
 		var imageErr *layout.ImageError
 		if !errors.As(err, &imageErr) || imageErr.DeckID != "crew" {
 			t.Errorf("%s: err %v, want an ImageError for deck crew", name, err)

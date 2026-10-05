@@ -52,7 +52,6 @@ func Prepare(
 	gameItem *entitiesGame.Game,
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
-	scale int,
 	deckSvc servicesDeck.Deck,
 	cardSvc servicesCard.Card,
 ) (Plan, error) {
@@ -88,7 +87,7 @@ func Prepare(
 	}
 
 	readDone := time.Now()
-	pages, backs, err := layout.Pages(dir, measured, scale)
+	pages, backs, err := layout.Pages(dir, measured)
 	layoutDone := time.Now()
 	var imageErr *layout.ImageError
 	if errors.As(err, &imageErr) {

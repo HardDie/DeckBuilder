@@ -50,9 +50,9 @@ export default {
   duplicate(id, name) {
     return withBindingError(Duplicate(id, name))
   },
-  // generate starts a render. The window has no render scale, so it sends 1.
+  // generate starts a render; sortOrder orders the cards on the sheets.
   generate(id, sortOrder) {
-    return withBindingError(GenerateGame(id, sortOrder, 1))
+    return withBindingError(GenerateGame(id, sortOrder))
   },
   // stopGenerate ends the render early; system status then reads "stopped".
   stopGenerate() {

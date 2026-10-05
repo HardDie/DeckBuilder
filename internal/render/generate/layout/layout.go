@@ -72,14 +72,14 @@ const backVersion = 1
 // The cell comes from the first face. Later pages keep that cell.
 // A sheet is named <deck>_<page>_<hash>.jpg. The hash covers everything drawn on it,
 // so an unchanged page keeps its name across renders and can be reused.
-func Pages(dir string, decks []Deck, scale int) ([]Page, []File, error) {
+func Pages(dir string, decks []Deck) ([]Page, []File, error) {
 	var pages []Page
 	var backs []File
 	for _, deck := range decks {
 		if len(deck.Faces) == 0 {
 			continue
 		}
-		cellW, cellH, err := cell(deck.Faces[0], scale)
+		cellW, cellH, err := cell(deck.Faces[0])
 		if err != nil {
 			return nil, nil, &ImageError{DeckID: deck.ID, Err: err}
 		}
@@ -168,16 +168,16 @@ type box struct {
 }
 
 // cell repeats the sheet fit rule on the face's header width and height.
-func cell(raw []byte, scale int) (int, int, error) {
+func cell(raw []byte) (int, int, error) {
 	w, h, err := headerSize(raw)
 	if err != nil {
 		return 0, 0, err
 	}
-	_, got := apply(w, h, scale, box{})
+	got := apply(w, h, box{})
 	return got.w, got.h, nil
 }
 
-func apply(cardW, cardH, scale int, cur box) (int, box) {
+func apply(cardW, cardH int, cur box) box {
 	inner := cur.inner
 	if cardW*10 > 10_000 {
 		inner = 10_000 / 10 / float64(cardW)
@@ -191,20 +191,17 @@ func apply(cardW, cardH, scale int, cur box) (int, box) {
 			inner += 0.01
 		}
 	}
-	if scale == 0 {
-		scale = 1
-	}
 	if inner == 0 {
 		inner = 1
 	}
 	out := cur
 	out.inner = inner
 	if !cur.set {
-		out.w = int(math.Trunc(float64(cardW)*inner)) / scale
-		out.h = int(math.Trunc(float64(cardH)*inner)) / scale
+		out.w = int(math.Trunc(float64(cardW) * inner))
+		out.h = int(math.Trunc(float64(cardH) * inner))
 		out.set = true
 	}
-	return scale, out
+	return out
 }
 
 // grid is the smallest columns×rows that can hold n cells, from 2×2 to 10×7.

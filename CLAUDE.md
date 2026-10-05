@@ -320,7 +320,6 @@ Other locations:
 ## Render pipeline
 
 1. The window calls `bindings/generator.Game`.
-   1. A scale below 1 becomes 1.
 2. `compose` (`internal/render/compose`) is the live generator.
    1. `wire.go` builds it as `compose.Generator`.
 3. `GenerateGame` lists cards, prepares `result/<gameID>/`, and returns.

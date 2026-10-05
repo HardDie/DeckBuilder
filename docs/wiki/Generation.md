@@ -17,7 +17,7 @@ The URLs written today are local paths: [ADR 005](https://github.com/HardDie/Dec
 
 ## Who starts it
 
-The window calls `bindings/generator.Game`. Scale below 1 becomes 1, then `compose.GenerateGame` runs.
+The window calls `bindings/generator.Game`, then `compose.GenerateGame` runs.
 
 `GenerateGame` returns as soon as the game exists, the cards are listed, and `result/<gameID>/` exists. Drawing continues in a goroutine. The window polls system `Status` about twice a second.
 

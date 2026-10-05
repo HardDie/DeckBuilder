@@ -22,7 +22,7 @@ import (
 // One game "Raid", one collection "base", two decks.
 // Bandits has one card (count 1), so the JSON emits a Card.
 // Crew has Ada (count 2) and Bo (count 1), so the JSON emits a Deck.
-// The game has back shadow on and TTS card scale 1.25. Request scale is 1.
+// The game has back shadow on and TTS card scale 1.25.
 // Deck order is by name, so Bandits precedes Crew.
 //
 // JSON goldens replace the results directory with RESULT and the clock
@@ -107,7 +107,7 @@ func run(t *testing.T, data string, w *fake.World) {
 	cfg := config.Get("test")
 	cfg.SetDataPath(data)
 	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
-		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
+		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name"})
 	if err != nil {
 		t.Fatal(err)
 	}

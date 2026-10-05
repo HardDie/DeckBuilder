@@ -4,6 +4,6 @@ import {generator} from '../models';
 
 export function ClearResults():Promise<generator.ClearResultsResult>;
 
-export function Game(arg1:string,arg2:string,arg3:number):Promise<void>;
+export function Game(arg1:string,arg2:string):Promise<void>;
 
 export function Stop():Promise<void>;

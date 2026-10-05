@@ -117,7 +117,7 @@ Use option 2.
 1. Option 1 put the formula in `bindings/generator`.
 2. Option 2 puts done, total, and percent in one package.
 3. The generator binding no longer stores a percent.
-4. `GenerateGameRequest` is only sort order and scale.
+4. `GenerateGameRequest` is only the sort order.
 5. Callers cannot forget the hook.
 6. `Sheets` is the same `done, total` call.
 7. It is no longer a field the caller must pass.

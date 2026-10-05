@@ -5,7 +5,7 @@ Runs one render of a game: catalog in, sheet images, back images, and a Tabletop
 ## The render layer at a glance
 
 ```text
-window ──► bindings/generator.Game(gameID, sortOrder, scale)
+window ──► bindings/generator.Game(gameID, sortOrder)
                 │
                 ▼
      compose.GenerateGame        checks, game folder, then returns to the window
@@ -58,12 +58,11 @@ compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, servi
 | `serviceCollection`, `serviceDeck`, `serviceCard` | `List` while walking the catalog; deck and card `GetImage`, card `Item` inside `Prepare`. |
 | `serviceTTS` | `SendToTTS` receives the game bag at the end. |
 
-The window calls `bindings/generator.Game(gameID, sortOrder, scale)`. It turns a scale below 1 into 1 and calls `GenerateGame` with a `GenerateGameRequest`:
+The window calls `bindings/generator.Game(gameID, sortOrder)`. It calls `GenerateGame` with a `GenerateGameRequest`:
 
 | Field | Role |
 |---|---|
 | `SortOrder` | Passed to collection, deck, and card `List`. |
-| `Scale` | Integer divisor of the cell size; 2 draws cells at half size. |
 
 ### `GenerateGame`: the synchronous part
 
@@ -116,7 +115,7 @@ A sheet name is `<deck>_<page>_<hash>.jpg`. `generate/layout` computes the hash 
 | Card name, description, variables, count | No | Yes |
 | A face image, the card order | Only the pages whose faces changed | Yes |
 | The deck's back image | Every page of that deck | Yes |
-| Shadow setting, scale | Every page of the game | Yes |
+| Shadow setting | Every page of the game | Yes |
 | Drawing code (resize, paint, encoder) | Only if `sheetVersion` is bumped | — |
 
 Bump `sheetVersion` in `generate/layout` whenever drawing changes pixels; otherwise old pages are reused.

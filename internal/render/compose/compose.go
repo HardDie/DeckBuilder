@@ -47,7 +47,6 @@ var errStopped = errors.New("render stopped")
 
 type GenerateGameRequest struct {
 	SortOrder string
-	Scale     int
 }
 
 type runner struct {
@@ -140,7 +139,7 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 	started = true
 	go func() {
 		defer s.running.Store(false)
-		err := s.safeRun(dir, gameItem, decks, order, req.Scale, start)
+		err := s.safeRun(dir, gameItem, decks, order, start)
 		if errors.Is(err, errStopped) {
 			renderprogress.MarkStopped()
 			slog.Info("render stopped", "game", gameItem.ID, "duration_ms", time.Since(start).Milliseconds())
@@ -260,7 +259,6 @@ func (s *runner) safeRun(
 	gameItem *entitiesGame.Game,
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
-	scale int,
 	start time.Time,
 ) (err error) {
 	defer func() {
@@ -268,7 +266,7 @@ func (s *runner) safeRun(
 			err = fmt.Errorf("panic: %v\n%s", r, debug.Stack())
 		}
 	}()
-	return s.run(dir, gameItem, decks, order, scale, start)
+	return s.run(dir, gameItem, decks, order, start)
 }
 
 // countCards is the number of catalog cards over all decks.
@@ -290,11 +288,10 @@ func (s *runner) run(
 	gameItem *entitiesGame.Game,
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
-	scale int,
 	start time.Time,
 ) error {
 	step := time.Now()
-	plan, err := generate.Prepare(dir, gameItem, decks, order, scale, s.serviceDeck, s.serviceCard)
+	plan, err := generate.Prepare(dir, gameItem, decks, order, s.serviceDeck, s.serviceCard)
 	if err != nil {
 		return err
 	}
