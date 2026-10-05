@@ -269,9 +269,6 @@ func (m *migration) EnsureConverted(gameID string) ([]NotConverted, error) {
 	if err != nil {
 		return nil, err
 	}
-	if g.ImageFormat == entitiesGame.ImageFormatWebP {
-		return nil, nil
-	}
 	refs, err := m.images.List(gameID)
 	if err != nil {
 		return nil, err
@@ -286,14 +283,25 @@ func (m *migration) EnsureConverted(gameID string) ([]NotConverted, error) {
 			missing = append(missing, notConverted(ref))
 		}
 	}
+	marked := g.ImageFormat == entitiesGame.ImageFormatWebP
 	if len(missing) > 0 {
+		if marked {
+			// The marker was wrong (a hand-made archive, a file replaced by hand):
+			// the game needs converting again, like a game from an older version.
+			if _, err := m.games.SetImageFormat(gameID, ""); err != nil {
+				return nil, err
+			}
+			slog.Warn("game marked webp holds other formats; it needs converting", "game", gameID, "images", len(missing))
+		}
 		return missing, nil
 	}
-	// Every image is WebP (the user replaced the broken ones): mark the game now.
-	if _, err := m.games.SetImageFormat(gameID, entitiesGame.ImageFormatWebP); err != nil {
-		return nil, err
+	if !marked {
+		// Every image is WebP (the user replaced the broken ones): mark the game now.
+		if _, err := m.games.SetImageFormat(gameID, entitiesGame.ImageFormatWebP); err != nil {
+			return nil, err
+		}
+		slog.Info("game marked webp at render", "game", gameID)
 	}
-	slog.Info("game marked webp at render", "game", gameID)
 	return nil, nil
 }
 

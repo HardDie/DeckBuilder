@@ -14,9 +14,10 @@ type Migration interface {
 	Stop()
 	// Status is the current or last run, for the window to poll.
 	Status() Status
-	// EnsureConverted is the render check (ADR 027). A marked game passes.
-	// A game whose images are all WebP already is marked and passes.
-	// Otherwise it returns the images that are not WebP.
+	// EnsureConverted is the render check (ADR 027). It reads the header of every
+	// image of the game. All WebP: the game is marked if it was not, and passes.
+	// Otherwise it returns the images that are not WebP, and a marked game loses
+	// its marker: it needs converting like a game from an older version.
 	EnsureConverted(gameID string) ([]NotConverted, error)
 }
 

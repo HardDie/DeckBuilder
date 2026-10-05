@@ -381,11 +381,28 @@ func TestEnsureConverted(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, entitiesGame.ImageFormatWebP, g.ImageFormat)
 
-	// A marked game passes without looking at its images.
-	require.NoError(t, e.db.UpdateBinary("image", []byte("not webp"), "games", "old"))
+	// A marked game that holds another format (a hand-made archive, a file replaced
+	// by hand) loses its marker: it needs converting like a game from an older version.
+	webpImage := e.stored(t, "old", "image")
+	require.NoError(t, e.db.UpdateBinary("image", files["image"], "games", "old"))
+	got, err = e.m.EnsureConverted("old")
+	require.NoError(t, err)
+	assert.Equal(t, []NotConverted{{Place: "image"}}, got)
+	g, err = e.games.GetByID("old")
+	require.NoError(t, err)
+	assert.Empty(t, g.ImageFormat, "the wrong marker is removed")
+	pending, err := e.m.Pending()
+	require.NoError(t, err)
+	assert.Len(t, pending, 1, "the startup conversion offers it again")
+
+	// Once that file is WebP again, the game is marked again.
+	require.NoError(t, e.db.UpdateBinary("image", webpImage, "games", "old"))
 	got, err = e.m.EnsureConverted("old")
 	require.NoError(t, err)
 	assert.Empty(t, got)
+	g, err = e.games.GetByID("old")
+	require.NoError(t, err)
+	assert.Equal(t, entitiesGame.ImageFormatWebP, g.ImageFormat)
 
 	_, err = e.m.EnsureConverted("missing")
 	assert.ErrorIs(t, err, apperr.ErrGameNotFound)

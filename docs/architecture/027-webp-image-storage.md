@@ -153,9 +153,15 @@
        1. A game not converted opens the conversion dialog, saying why it cannot render.
        2. **Convert** runs the same conversion as at startup; then the user renders again.
        3. The refusal in `GenerateGame` stays, for a render that skips the check.
+    10. The check reads the header of every image, marked game or not.
+       1. About 0.3 s cold and 50 ms warm for 1098 images.
+       2. A marked game that holds another format loses its marker.
+       3. It is then converted like a game from an older version.
+       4. A WebP that does not decode still fails at render: converting would not help.
 
 14. Archives
-    1. Import writes the files as they are and keeps the archive's marker: a marked archive is trusted.
+    1. Import writes the files as they are and keeps the archive's marker.
+       1. The first render checks the files; a wrong marker is removed then (13.10).
     2. An archive from an older version has no marker; it is converted like any older game.
        1. Its tile shows the warning; Render and the next start offer the conversion.
     3. An archive exported by this version is marked, so it renders at once.
@@ -184,8 +190,8 @@
 7. Applying EXIF orientation can turn existing cards that were sideways on sheets.
 8. An image that falls back to lossless is encoded twice.
    1. About 0.7 s per large card when lossy is kept, single thread.
-9. A hand-made archive marked WebP but holding other formats is trusted.
-   1. Its render then fails with "an image in deck … could not be read".
+9. A hand-made archive marked WebP but holding other formats imports as marked.
+   1. Its first render finds the other formats and asks to convert it (13.10).
 
 ### Neutral
 

@@ -364,6 +364,8 @@ Other locations:
     8. The window calls `Migration.Check` before a render.
        1. A game not converted opens the conversion dialog instead (render variant).
        2. After the run the list reloads, so the game loses its warning badge.
+    9. The check reads every image header, even for a marked game.
+       1. A marked game with a non-WebP file loses its marker and is converted like an old one.
 
 ## Tabletop Simulator
 

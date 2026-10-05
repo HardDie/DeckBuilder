@@ -23,6 +23,7 @@
 * **4b. Not enough disk space for a game** (2.5× its images plus 64 MB): the game is not started and the result names it with the space it needs. Its files are unchanged.
 * **2a. The user chooses Later:** the dialog closes and nothing is converted. The app works; every unconverted game shows a warning badge in the game list and cannot be rendered. The dialog comes back at the next start.
 * **1b. The user renders a game that is not converted:** the Render button calls `Migration.Check` first. Instead of rendering, the dialog opens and says the game cannot be rendered until its images are converted, with how many. **Convert** runs the same conversion; when it ends, the list reloads and the user renders again. An image that still fails must be replaced in the game first.
+* **1c. A marked game holds a file that is not WebP** (a hand-made archive, a file replaced by hand): the check before a render reads every image header, removes the marker, and the game is treated like one from an older version: the dialog opens, its tile shows the badge, and the next start offers it.
 * **3b. The user chooses Stop:** `Migration.Stop`. Images in progress finish whole; the rest keep their old files; a game left part-way gets no marker. The result says it was stopped.
 * **4c. An image cannot be converted:** its file is unchanged; the others go on; the result lists it with the reason. The game keeps no marker, so the next start tries it again, and it cannot be rendered until the image is replaced.
 
