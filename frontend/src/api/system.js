@@ -6,6 +6,7 @@ import {
   Status,
   UpdateSettings,
 } from '../../wailsjs/go/system/System'
+import { ClearResults } from '../../wailsjs/go/generator/Generator'
 import { fileToBase64, withBindingError } from '@/api/wails'
 
 export default {
@@ -30,6 +31,10 @@ export default {
   },
   getVersion() {
     return withBindingError(GetVersion())
+  },
+  // clearResults removes every rendered sheet and JSON; data is the bytes freed.
+  clearResults() {
+    return withBindingError(ClearResults())
   },
   // previewImage returns the WebP a save would store (ADR 027), as base64: a chosen
   // file is converted, a link is downloaded and converted. An image that cannot be

@@ -38,6 +38,10 @@ type Generator interface {
 	// other starts. No JSON is written and the previous files stay; the sheets
 	// drawn so far are kept and the next render reuses them. No-op when idle.
 	Stop()
+	// ClearResults removes every game's render from result/, so the next
+	// render draws every sheet again. It returns the bytes freed.
+	// It refuses with ErrRenderInProgress while a render runs.
+	ClearResults() (int64, error)
 }
 
 // errStopped ends a run that Stop asked to end.
@@ -165,6 +169,37 @@ func (s *runner) Stop() {
 	if s.running.Load() {
 		s.stop.Store(true)
 	}
+}
+
+func (s *runner) ClearResults() (int64, error) {
+	// Holding running keeps a render from starting while the files go.
+	if !s.running.CompareAndSwap(false, true) {
+		return 0, apperr.ErrRenderInProgress
+	}
+	defer s.running.Store(false)
+
+	dir := s.cfg.Results()
+	var size int64
+	err := filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if info, err := d.Info(); err == nil && info.Mode().IsRegular() {
+			size += info.Size()
+		}
+		return nil
+	})
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("read result folder: %w", err)
+	}
+	if err := fs.RemoveFolder(dir); err != nil {
+		return 0, err
+	}
+	slog.Info("render results cleared", "bytes", size)
+	return size, nil
 }
 
 // missingShown caps the list in the message; the rest is counted.

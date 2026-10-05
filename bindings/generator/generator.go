@@ -4,6 +4,11 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/render/compose"
 )
 
+// ClearResultsResult is the number of bytes the clear freed.
+type ClearResultsResult struct {
+	Data int64 `json:"data"`
+}
+
 type Generator struct {
 	svc compose.Generator
 }
@@ -29,4 +34,14 @@ func (g *Generator) Game(gameID, sortOrder string, scale int) error {
 // System.Status until it reads "stopped".
 func (g *Generator) Stop() {
 	g.svc.Stop()
+}
+
+// ClearResults removes every game's render from result/, so the next render
+// draws every sheet from scratch. A running render refuses it.
+func (g *Generator) ClearResults() (*ClearResultsResult, error) {
+	size, err := g.svc.ClearResults()
+	if err != nil {
+		return nil, err
+	}
+	return &ClearResultsResult{Data: size}, nil
 }

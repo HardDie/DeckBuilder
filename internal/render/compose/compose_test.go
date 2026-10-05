@@ -386,3 +386,48 @@ func TestGenerateNeedsWebP(t *testing.T) {
 		t.Fatalf("a render started: %+v", st)
 	}
 }
+
+// ClearResults removes every render, refuses while one runs, and a cleared
+// game renders again from scratch.
+func TestClearResults(t *testing.T) {
+	progress.Reset()
+	cfg, dir := newCfg(t)
+	w := raidWorld()
+	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
+	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+
+	// Nothing rendered yet: nothing to free.
+	if size, err := gen.ClearResults(); err != nil || size != 0 {
+		t.Fatalf("empty clear: %d, %v", size, err)
+	}
+
+	if err := gen.GenerateGame("raid", req); err != nil {
+		t.Fatal(err)
+	}
+	<-gate.entered
+	if _, err := gen.ClearResults(); !errors.Is(err, apperr.ErrRenderInProgress) {
+		t.Fatalf("clear during a render: %v, want ErrRenderInProgress", err)
+	}
+	close(gate.release)
+	waitDone(t)
+
+	size, err := gen.ClearResults()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size <= 0 {
+		t.Fatalf("freed %d bytes, want more than 0", size)
+	}
+	if _, err := os.Stat(cfg.Results()); !os.IsNotExist(err) {
+		t.Fatal("result folder still exists:", err)
+	}
+
+	if err := gen.GenerateGame("raid", req); err != nil {
+		t.Fatal("generate after a clear:", err)
+	}
+	waitDone(t)
+	if _, err := os.Stat(filepath.Join(dir, "raid.json")); err != nil {
+		t.Fatal("the render after a clear wrote no JSON:", err)
+	}
+}

@@ -21,6 +21,7 @@ Scenarios for **behavior that exists in this repository**. Keep numbering stable
 | UC-13 | Show image download progress | `internal/network` | Implemented | [catalog/uc-13-image-download-progress.md](catalog/uc-13-image-download-progress.md) |
 | UC-14 | Convert older games to WebP | `internal/services/migration` | Implemented | [system/uc-14-image-migration.md](system/uc-14-image-migration.md) |
 | UC-15 | Show game import progress | `internal/services/game` | Implemented | [catalog/uc-15-import-progress.md](catalog/uc-15-import-progress.md) |
+| UC-16 | Clear rendered images | `internal/render/compose` | Implemented | [generate/uc-16-clear-render-results.md](generate/uc-16-clear-render-results.md) |
 
 ## Layout
 

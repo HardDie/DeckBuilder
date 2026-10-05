@@ -163,6 +163,7 @@ export default {
     updateSettings: idle,
     checkStatus: () => Promise.resolve({ data: { status: 'empty', progress: 0 } }),
     getVersion: () => Promise.resolve({ data: 'dev' }),
+    clearResults: () => Promise.resolve({ data: 0 }),
     previewImage: () => Promise.resolve(''),
   },
   search: { list: idle },

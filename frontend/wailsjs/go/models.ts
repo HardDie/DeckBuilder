@@ -729,6 +729,23 @@ export namespace game {
 
 }
 
+export namespace generator {
+	
+	export class ClearResultsResult {
+	    data: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ClearResultsResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.data = source["data"];
+	    }
+	}
+
+}
+
 export namespace migration {
 	
 	export class CheckResult {

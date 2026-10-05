@@ -27,7 +27,12 @@ export const useSystemStore = defineStore('system', () => {
     return api.system.updateSettings(settings).then(response => response.data)
   }
 
+  function clearResults() {
+    return api.system.clearResults().then(response => response.data)
+  }
+
   return {
+    clearResults,
     fetchCheckStatus,
     fetchDownloadStatus,
     fetchVersion,

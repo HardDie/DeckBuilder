@@ -362,6 +362,9 @@ Other locations:
     5. Bump `layout.sheetVersion` when drawing changes pixels.
     6. New files are written atomically; stale files go after a successful run.
     7. Renaming a game moves its result folder; deleting removes it.
+    8. Settings has **Clear rendered images** (`Generator.ClearResults`, UC-16).
+       1. It removes all of `result/`; the next render draws every page.
+       2. It refuses while a render runs, and holds the render lock while it runs.
 11. Each render step logs its time at Debug.
     1. Lines: `render catalog`, `render prepare`, `render sheet` (one per page), `render steps`.
     2. `write.Draw` returns `write.Timings`; `compose` logs them.
