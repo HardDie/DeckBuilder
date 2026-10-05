@@ -57,16 +57,9 @@ body,
 }
 
 // Scroll
-
-/* Firefox */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #169747 #e3ded6;
-}
-
-/* Chrome, Edge and Safari */
+// Every Wails webview (WebKit, WebKitGTK, WebView2) reads ::-webkit-scrollbar.
+// No scrollbar-width / scrollbar-color: WebView2 would use them instead of these.
 *::-webkit-scrollbar {
-  width: 13px;
   width: 13px;
 }
 

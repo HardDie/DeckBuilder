@@ -216,6 +216,7 @@ const onSortingSelect = val => {
   emit('on-filters')
 }
 
+// Search is a local binding call, so a short pause is enough.
 let searchTimeout = null
 
 const onSearch = val => {
@@ -225,7 +226,7 @@ const onSearch = val => {
   }
   searchTimeout = setTimeout(() => {
     emit('on-filters')
-  }, 600)
+  }, 200)
 }
 
 const onBreadcrumbItemClick = idx => {

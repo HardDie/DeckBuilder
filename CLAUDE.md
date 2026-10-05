@@ -122,6 +122,9 @@ Frontend:
 1. `frontend/` is Vue 3 + Vite + Pinia + naive-ui, managed with yarn.
 2. Install with `make frontend-install`.
 3. Lint with `yarn --cwd frontend lint`.
+4. naive-ui components are registered one by one in `frontend/src/main.js`.
+   1. A new `<n-…>` tag must be added there.
+   2. Otherwise Vue only warns in the console, and the tag renders as nothing.
 
 ## Product scope
 
