@@ -19,6 +19,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	repositoriesGame "github.com/HardDie/DeckBuilder/internal/repositories/game"
 	"github.com/HardDie/DeckBuilder/internal/repositories/gameimages"
+	"github.com/HardDie/DeckBuilder/pkg/progress"
 )
 
 const (
@@ -34,8 +35,7 @@ type migration struct {
 	images    gameimages.GameImages
 	freeSpace func(path string) (uint64, error)
 
-	mu     sync.Mutex
-	status Status
+	status *progress.Tracker[Status]
 	// stop is set by Stop and read before every game and image.
 	stop atomic.Bool
 }
@@ -46,7 +46,7 @@ func New(cfg *config.Config, games repositoriesGame.Game, images gameimages.Game
 		games:     games,
 		images:    images,
 		freeSpace: fs.FreeSpace,
-		status:    Status{State: StateIdle},
+		status:    progress.New(Status{State: StateIdle}),
 	}
 }
 
@@ -70,14 +70,18 @@ func (m *migration) Pending() ([]PendingGame, error) {
 }
 
 func (m *migration) Start() error {
-	m.mu.Lock()
-	if m.status.State == StateRunning {
-		m.mu.Unlock()
+	running := false
+	m.status.Update(func(s *Status) {
+		if s.State == StateRunning {
+			running = true
+			return
+		}
+		*s = Status{State: StateRunning, BackupDir: filepath.Join(m.cfg.Backups(), "webp")}
+		m.stop.Store(false)
+	})
+	if running {
 		return apperr.ErrMigrationInProgress
 	}
-	m.status = Status{State: StateRunning, BackupDir: filepath.Join(m.cfg.Backups(), "webp")}
-	m.stop.Store(false)
-	m.mu.Unlock()
 
 	pending, err := m.Pending()
 	if err != nil {
@@ -90,26 +94,22 @@ func (m *migration) Start() error {
 }
 
 func (m *migration) Stop() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.status.State == StateRunning {
-		m.stop.Store(true)
-	}
+	m.status.Update(func(s *Status) {
+		if s.State == StateRunning {
+			m.stop.Store(true)
+		}
+	})
 }
 
 func (m *migration) Status() Status {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	s := m.status
+	s := m.status.Get()
 	s.Failed = append([]Failure(nil), s.Failed...)
 	s.Skipped = append([]Skipped(nil), s.Skipped...)
 	return s
 }
 
 func (m *migration) update(change func(*Status)) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	change(&m.status)
+	m.status.Update(change)
 }
 
 // run converts the games one after another. A game that fails is reported

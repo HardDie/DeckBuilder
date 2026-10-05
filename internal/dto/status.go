@@ -1,10 +1,13 @@
 package dto
 
+// Status is the render the window shows: Done of Total sheets are drawn.
 type Status struct {
 	Type     string  `json:"type"`
 	Message  string  `json:"message"`
 	Progress float32 `json:"progress"`
 	Status   string  `json:"status"`
+	Done     int     `json:"done"`
+	Total    int     `json:"total"`
 }
 
 // DownloadStatus is the current image download for the save overlay.

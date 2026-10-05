@@ -2,18 +2,19 @@
 
 **Module:** `internal/network`, `bindings/system`  
 **Status:** Implemented  
-**Actors:** User saving an entity with an image URL; `MainView.vue` polling `System.DownloadStatus`  
+**Actors:** User saving an entity with an image URL; `PendingOverlay.vue` polling `System.DownloadStatus`  
 **Goal:** While a big image downloads, the save overlay shows how far it got  
 **Preconditions:** A create or update with a changed image URL (UC-01–UC-04)
 
 ## Main scenario (happy path)
 
 1. The user saves an entity with a new image URL.
-2. `itemsStore.isApiPending` turns on; `MainView.vue` polls `System.DownloadStatus` every 500 ms.
+2. `itemsStore.isApiPending` turns on; `MainView.vue` mounts `PendingOverlay`.
+   1. It polls `System.DownloadStatus` every 500 ms.
 3. `network.DownloadBytes` starts the download and records `Content-Length` as the total.
 4. Each read adds to `done`; the binding returns `percent = done / total × 100`.
-5. The overlay shows the same green circle as generate, with that percent.
-6. The download ends; the state goes back to idle. Validation runs; the overlay shows the spinner again.
+5. `PendingOverlay` shows the "Download image" dialog (`uiOverlay`), with a bar and MB done.
+6. The download ends; the state goes back to idle. Validation runs; the dialog gives way to the spinner.
 7. The save returns; `isApiPending` turns off and polling stops.
 
 ## Alternative scenarios and errors

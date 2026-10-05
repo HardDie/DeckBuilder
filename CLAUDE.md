@@ -280,6 +280,12 @@ Other locations:
 5. Logging setup and rotation: `pkg/logger` on `log/slog`.
    1. Log with `slog.Info/Warn/Error`: a short lowercase message plus fields.
    2. Pass errors as `"err", err`; never format values into the message.
+6. Progress of a long job the window polls.
+   1. Backend: `pkg/progress` (`Tracker` holds the reading, `Percent` is the bar).
+   2. Render, import, image download, and the WebP conversion all use it.
+   3. Frontend: `uiOverlay` (dialog) + `uiProgress` (bar) in `components/ui`.
+   4. Polling: `usePoll` in `frontend/src/composables/progress.js`, every 500 ms.
+   5. A new progress dialog reuses these; it does not copy the markup.
 
 ## HTTP contract
 

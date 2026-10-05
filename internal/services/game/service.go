@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
@@ -14,6 +13,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/fs"
 	repositoriesGame "github.com/HardDie/DeckBuilder/internal/repositories/game"
 	"github.com/HardDie/DeckBuilder/internal/utils"
+	"github.com/HardDie/DeckBuilder/pkg/progress"
 )
 
 type game struct {
@@ -21,8 +21,7 @@ type game struct {
 	repositoryGame repositoriesGame.Game
 
 	// The window imports one game at a time, so one reading is enough.
-	importMu     sync.Mutex
-	importStatus ImportStatus
+	importStatus progress.Tracker[ImportStatus]
 }
 
 func New(cfg *config.Config, repositoryGame repositoriesGame.Game) Game {
@@ -149,15 +148,11 @@ func openArchive(path string) (*os.File, int64, error) {
 }
 
 func (s *game) ImportStatus() ImportStatus {
-	s.importMu.Lock()
-	defer s.importMu.Unlock()
-	return s.importStatus
+	return s.importStatus.Get()
 }
 
 func (s *game) setImportStatus(status ImportStatus) {
-	s.importMu.Lock()
-	defer s.importMu.Unlock()
-	s.importStatus = status
+	s.importStatus.Set(status)
 }
 
 // results is the folder of the game's last render.

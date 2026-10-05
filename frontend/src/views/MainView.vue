@@ -78,42 +78,19 @@
       </div>
     </page-content>
     <page-footer />
-    <div
-      v-if="showGenerateProgress"
-      class="render-spinner"
-    >
-      <n-progress
-        class="render-spinner__progress"
-        type="circle"
-        color="#169747"
-        :percentage="generateProgress"
-      />
-    </div>
-    <div
-      v-if="itemsStore.isApiPending"
-      class="render-spinner"
-    >
-      <n-progress
-        v-if="showDownloadProgress"
-        class="render-spinner__progress"
-        type="circle"
-        color="#169747"
-        :percentage="downloadProgress"
-      />
-      <n-spin
-        v-else
-        color="#169747"
-      />
-    </div>
+    <render-overlay
+      v-if="renderName !== null"
+      :name="renderName"
+      @finished="renderName = null"
+    />
+    <pending-overlay v-if="itemsStore.isApiPending" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch, onBeforeUnmount, h } from 'vue'
-import { useToast } from 'vue-toastification'
 import { useItemsStore } from '@/stores/items'
 import { useStore } from '@/stores/main'
-import { useSystemStore } from '@/stores/system'
 import { useReplaceStore } from '@/stores/replace'
 import { useMigrationStore } from '@/stores/migration'
 import api from '@/api'
@@ -125,6 +102,8 @@ import AddModal from '@/components/modals/AddModal.vue'
 import DuplicateModal from '@/components/modals/DuplicateModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
 import ImportOverlay from '@/components/ImportOverlay.vue'
+import PendingOverlay from '@/components/PendingOverlay.vue'
+import RenderOverlay from '@/components/RenderOverlay.vue'
 import ReplaceModal from '@/components/modals/ReplaceModal.vue'
 import SettingsModal from '@/components/modals/SettingsModal.vue'
 import CardEl from '@/components/CardEl.vue'
@@ -136,7 +115,6 @@ const route = useRoute()
 
 const itemsStore = useItemsStore()
 const mainStore = useStore()
-const systemStore = useSystemStore()
 const migrationStore = useMigrationStore()
 // After a conversion run, reload: converted games lose their warning badge.
 watch(
@@ -161,7 +139,15 @@ const contentRef = ref(null)
 onMounted(() => {
   mainStore.setItemType(route.name)
   itemsStore.fetchItems({ ...route.params })
-  startCheckStatusPolling()
+  // A render still running from before this view opened keeps its dialog.
+  api.system
+    .checkStatus()
+    .then(res => {
+      if (res.data.status === 'in_progress') {
+        renderName.value = ''
+      }
+    })
+    .catch(() => {})
 })
 
 watch(isAddModal, val => {
@@ -288,33 +274,8 @@ const onExport = id => {
   itemsStore.fetchExportGame({ [currentPathId.value]: id })
 }
 
-const generateInterval = ref(null)
-const generateProgress = ref(0)
-const generateStatus = ref('empty')
-const showGenerateProgress = computed(
-  () => generateStatus.value === 'in_progress' || generateProgress.value > 0,
-)
-
-const startCheckStatusPolling = () => {
-  clearInterval(generateInterval.value)
-  generateInterval.value = setInterval(() => {
-    systemStore.fetchCheckStatus().then(status => {
-      generateStatus.value = status.status
-      generateProgress.value = Math.floor(status.progress || 0)
-      // A render that failed after it started: say why (the details are in the log).
-      if (status.status === 'error') {
-        useToast().error(status.message || 'Render failed.')
-      }
-      if (status.status !== 'in_progress') {
-        clearInterval(generateInterval.value)
-        setTimeout(() => {
-          generateProgress.value = 0
-          generateStatus.value = 'empty'
-        }, 500)
-      }
-    })
-  }, 500)
-}
+// renderName titles the render dialog (RenderOverlay) while a render runs; null hides it.
+const renderName = ref(null)
 
 // A game made by an older version renders only after its images are converted
 // (ADR 027): instead of rendering, the conversion dialog opens and explains why.
@@ -322,13 +283,13 @@ const onGenerate = id => {
   api.migration
     .check(id)
     .then(res => {
+      const game = items.value.find(item => item.id === id)
       if (!res.data.converted) {
-        const game = items.value.find(item => item.id === id)
         migrationStore.askForRender(game?.name || id, res.data.notConverted)
         return
       }
       itemsStore.fetchGenerateGame({ [currentPathId.value]: id }).then(() => {
-        startCheckStatusPolling()
+        renderName.value = game?.name || id
       })
     })
     .catch(() => {})
@@ -367,36 +328,7 @@ const onItemClick = id => {
   router.push(`${route.path}/${mainStore.itemType}/${id}`.replace('//', '/'))
 }
 
-// While a save is pending, poll the image download so a known size shows a percent.
-// Unknown size, file uploads, and other calls keep the spinner.
-const downloadInterval = ref(null)
-const downloadStatus = ref({ active: false, total: 0, percent: 0 })
-const showDownloadProgress = computed(
-  () => downloadStatus.value.active && downloadStatus.value.total > 0,
-)
-const downloadProgress = computed(() => Math.floor(downloadStatus.value.percent || 0))
-
-watch(
-  () => itemsStore.isApiPending,
-  pending => {
-    clearInterval(downloadInterval.value)
-    downloadStatus.value = { active: false, total: 0, percent: 0 }
-    if (!pending) {
-      return
-    }
-    downloadInterval.value = setInterval(() => {
-      systemStore.fetchDownloadStatus().then(status => {
-        if (itemsStore.isApiPending) {
-          downloadStatus.value = status
-        }
-      })
-    }, 500)
-  },
-)
-
 onBeforeUnmount(() => {
-  clearInterval(generateInterval.value)
-  clearInterval(downloadInterval.value)
   itemsStore.clearItems()
 })
 </script>
@@ -423,18 +355,5 @@ onBeforeUnmount(() => {
   font-size: 2rem;
   color: grey;
   user-select: none;
-}
-
-.render-spinner {
-  z-index: 999;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(227, 222, 214, 0.7);
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
 </style>

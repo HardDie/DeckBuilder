@@ -31,6 +31,10 @@ Validate upload/download bytes (png/jpeg/…). Repositories refuse invalid image
 
 Process-wide generate status (`empty`, `in_progress`, `done`, `error`) plus done/total sheets. Compose writes it; `bindings/system.Status` reads it. See [Generation](Generation).
 
+## `pkg/progress`
+
+`Tracker[T]` holds the latest reading of a long job behind a mutex (`Get`, `Set`, `Update`); `Percent(done, total)` turns it into a 0–100 bar value. Render progress, the image download, the game import, and the WebP migration all keep their status in one. On the frontend the matching pieces are `uiOverlay` (the dialog), `uiProgress` (the bar), and `usePoll`.
+
 ## `internal/utils`
 
 `NameToID`, sort helpers, `Allocate`, `NormalizeTimestamps`. Used across servers, services, repositories. `NormalizeTimestamps` fills preview null/empty `createdAt`/`updatedAt` when mapping to entities; it does not rewrite files ([ADR 009](../architecture/009-catalog-timestamps.md)).

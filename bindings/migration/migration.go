@@ -4,6 +4,7 @@ package migration
 import (
 	"github.com/HardDie/DeckBuilder/internal/dto"
 	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
+	"github.com/HardDie/DeckBuilder/pkg/progress"
 )
 
 type PendingResult struct {
@@ -77,6 +78,7 @@ func statusDTO(s servicesMigration.Status) dto.MigrationStatus {
 		Game:        s.Game,
 		ImagesDone:  s.ImagesDone,
 		ImagesTotal: s.ImagesTotal,
+		Percent:     progress.Percent(s.ImagesDone, s.ImagesTotal),
 		Converted:   s.Converted,
 		Failed:      make([]dto.MigrationFailure, 0, len(s.Failed)),
 		Skipped:     make([]dto.MigrationSkipped, 0, len(s.Skipped)),

@@ -8,6 +8,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/network"
 	renderprogress "github.com/HardDie/DeckBuilder/internal/render/progress"
 	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
+	"github.com/HardDie/DeckBuilder/pkg/progress"
 )
 
 type SettingsResult struct {
@@ -99,6 +100,8 @@ func (s *System) Status() *StatusResult {
 		Type:     kind,
 		Progress: status.Percent,
 		Status:   status.Status,
+		Done:     status.Done,
+		Total:    status.Total,
 	}
 	if status.Status == renderprogress.Error {
 		// The window shows this as an error toast; compose already logged the details.
@@ -119,9 +122,7 @@ func downloadStatusDTO(state network.DownloadState) dto.DownloadStatus {
 		Done:   state.Done,
 		Total:  state.Total,
 	}
-	if state.Total > 0 {
-		status.Percent = min(float32(state.Done)/float32(state.Total)*100, 100)
-	}
+	status.Percent = progress.Percent(state.Done, state.Total)
 	return status
 }
 

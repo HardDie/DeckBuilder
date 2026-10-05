@@ -13,6 +13,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/dto"
 	"github.com/HardDie/DeckBuilder/internal/network"
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
+	"github.com/HardDie/DeckBuilder/pkg/progress"
 )
 
 type ListResult struct {
@@ -188,9 +189,7 @@ func importStatusDTO(s servicesGame.ImportStatus) dto.ImportStatus {
 		BytesTotal: s.BytesTotal,
 	}
 	// Bytes follow the time spent better than files: images are most of an archive.
-	if s.BytesTotal > 0 {
-		out.Percent = min(float32(s.Bytes)/float32(s.BytesTotal)*100, 100)
-	}
+	out.Percent = progress.Percent(s.Bytes, s.BytesTotal)
 	return out
 }
 

@@ -10,6 +10,7 @@ type MigrationGame struct {
 
 // MigrationStatus is the conversion run the window shows.
 // State is "idle", "running", or "done".
+// Percent is ImagesDone of ImagesTotal, the images of the game being converted.
 type MigrationStatus struct {
 	State       string             `json:"state"`
 	GamesDone   int                `json:"gamesDone"`
@@ -17,6 +18,7 @@ type MigrationStatus struct {
 	Game        string             `json:"game"`
 	ImagesDone  int                `json:"imagesDone"`
 	ImagesTotal int                `json:"imagesTotal"`
+	Percent     float32            `json:"percent"`
 	Converted   int                `json:"converted"`
 	Failed      []MigrationFailure `json:"failed"`
 	Skipped     []MigrationSkipped `json:"skipped"`

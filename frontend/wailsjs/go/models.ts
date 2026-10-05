@@ -453,6 +453,7 @@ export namespace dto {
 	    game: string;
 	    imagesDone: number;
 	    imagesTotal: number;
+	    percent: number;
 	    converted: number;
 	    failed: MigrationFailure[];
 	    skipped: MigrationSkipped[];
@@ -472,6 +473,7 @@ export namespace dto {
 	        this.game = source["game"];
 	        this.imagesDone = source["imagesDone"];
 	        this.imagesTotal = source["imagesTotal"];
+	        this.percent = source["percent"];
 	        this.converted = source["converted"];
 	        this.failed = this.convertValues(source["failed"], MigrationFailure);
 	        this.skipped = this.convertValues(source["skipped"], MigrationSkipped);
@@ -608,6 +610,8 @@ export namespace dto {
 	    message: string;
 	    progress: number;
 	    status: string;
+	    done: number;
+	    total: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Status(source);
@@ -619,6 +623,8 @@ export namespace dto {
 	        this.message = source["message"];
 	        this.progress = source["progress"];
 	        this.status = source["status"];
+	        this.done = source["done"];
+	        this.total = source["total"];
 	    }
 	}
 

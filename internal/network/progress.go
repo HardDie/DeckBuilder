@@ -2,7 +2,8 @@ package network
 
 import (
 	"io"
-	"sync"
+
+	"github.com/HardDie/DeckBuilder/pkg/progress"
 )
 
 // DownloadState is one reading of the current image download.
@@ -15,34 +16,23 @@ type DownloadState struct {
 
 // The GUI saves one entity at a time, so at most one download runs.
 // The window polls this state while a save is pending.
-var (
-	downloadMu    sync.Mutex
-	downloadState DownloadState
-)
+var downloadState progress.Tracker[DownloadState]
 
 // DownloadProgress returns the current reading.
 func DownloadProgress() DownloadState {
-	downloadMu.Lock()
-	defer downloadMu.Unlock()
-	return downloadState
+	return downloadState.Get()
 }
 
 func beginDownload(total int64) {
-	downloadMu.Lock()
-	defer downloadMu.Unlock()
-	downloadState = DownloadState{Active: true, Total: max(total, 0)}
+	downloadState.Set(DownloadState{Active: true, Total: max(total, 0)})
 }
 
 func addDownloaded(n int) {
-	downloadMu.Lock()
-	defer downloadMu.Unlock()
-	downloadState.Done += int64(n)
+	downloadState.Update(func(s *DownloadState) { s.Done += int64(n) })
 }
 
 func endDownload() {
-	downloadMu.Lock()
-	defer downloadMu.Unlock()
-	downloadState = DownloadState{}
+	downloadState.Set(DownloadState{})
 }
 
 // progressReader counts the bytes read into the download state.
