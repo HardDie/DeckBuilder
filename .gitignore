@@ -1,7 +1,6 @@
 .idea/
 /DeckBuilderData/
 /bin/
-/web/dist/
 /build/bin
 /build/third_party
 /build/go-optimized

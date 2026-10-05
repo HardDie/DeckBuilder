@@ -271,8 +271,7 @@ Other locations:
 2. JSON envelope: `internal/network`.
 3. Version: `pkg/version`.
 4. One-off CLIs: `tools/`.
-5. `web/` is a dist stub. Do not put the Vue UI there.
-6. Logging setup and rotation: `pkg/logger` on `log/slog`.
+5. Logging setup and rotation: `pkg/logger` on `log/slog`.
    1. Log with `slog.Info/Warn/Error`: a short lowercase message plus fields.
    2. Pass errors as `"err", err`; never format values into the message.
 
