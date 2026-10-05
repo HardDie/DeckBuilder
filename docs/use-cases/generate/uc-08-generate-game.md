@@ -25,6 +25,11 @@
 * **3c. Panic while planning or drawing:** recovered; progress `error`; logs the panic and stack.
 * **3d. Page unchanged since the last render:** its file name (a hash of what is drawn) already exists, so it is reused, not redrawn. Card text, variables, and count do not count as changes.
 * **3e. Draw or write fails:** the previous files stay; nothing half-written is left. See [ADR 023](../../architecture/023-per-game-results-and-page-reuse.md).
+* **3f. The user clicks Stop in the render dialog:** `Generator.Stop`.
+  * The sheet being drawn finishes; no other starts.
+  * No JSON is written, no file is removed, TTS is not poked.
+  * Progress becomes `stopped`; the window shows a toast.
+  * The next render reuses the sheets already drawn.
 
 ## Postconditions
 

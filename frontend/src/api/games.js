@@ -10,7 +10,7 @@ import {
   Import,
   ImportStatus,
 } from '../../wailsjs/go/game/Game'
-import { Game as GenerateGame } from '../../wailsjs/go/generator/Generator'
+import { Game as GenerateGame, Stop as StopGenerate } from '../../wailsjs/go/generator/Generator'
 import { withBindingError, writeRequestFromBody } from '@/api/wails'
 
 export default {
@@ -60,5 +60,9 @@ export default {
     return withBindingError(
       GenerateGame(requestData.gameId || '', body.sortOrder || '', Number(body.scale) || 0),
     )
+  },
+  // stopGenerate ends the render early; system status then reads "stopped".
+  stopGenerate() {
+    return withBindingError(StopGenerate())
   },
 }

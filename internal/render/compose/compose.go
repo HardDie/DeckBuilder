@@ -34,7 +34,14 @@ import (
 
 type Generator interface {
 	GenerateGame(gameID string, req GenerateGameRequest) error
+	// Stop ends a running render early: the sheet being drawn finishes, no
+	// other starts. No JSON is written and the previous files stay; the sheets
+	// drawn so far are kept and the next render reuses them. No-op when idle.
+	Stop()
 }
+
+// errStopped ends a run that Stop asked to end.
+var errStopped = errors.New("render stopped")
 
 type GenerateGameRequest struct {
 	SortOrder string
@@ -54,6 +61,8 @@ type runner struct {
 	// running is true from the start of GenerateGame until the run ends.
 	// A second call meanwhile gets GenerateInProgress.
 	running atomic.Bool
+	// stop is set by Stop and read before every back and sheet.
+	stop atomic.Bool
 }
 
 func New(
@@ -82,6 +91,7 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 	if !s.running.CompareAndSwap(false, true) {
 		return apperr.ErrRenderInProgress
 	}
+	s.stop.Store(false)
 	// Release on an early error. Once the goroutine starts, it releases instead.
 	started := false
 	defer func() {
@@ -136,6 +146,11 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 	go func() {
 		defer s.running.Store(false)
 		err := s.safeRun(dir, gameItem, decks, order, req.Scale, cfg, start)
+		if errors.Is(err, errStopped) {
+			renderprogress.MarkStopped()
+			slog.Info("render stopped", "game", gameItem.ID, "duration_ms", time.Since(start).Milliseconds())
+			return
+		}
 		if err != nil {
 			renderprogress.Fail(err)
 			slog.Error("render failed", "game", gameItem.ID, "err", err)
@@ -144,6 +159,12 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 		renderprogress.Finish()
 	}()
 	return nil
+}
+
+func (s *runner) Stop() {
+	if s.running.Load() {
+		s.stop.Store(true)
+	}
 }
 
 // missingShown caps the list in the message; the rest is counted.
@@ -234,7 +255,7 @@ func countCards(decks map[catalog.Deck][]catalog.Card) int {
 	return n
 }
 
-// run draws the plan into dir.
+// run draws the plan into dir. It returns errStopped once Stop was called.
 // A file whose name is already in dir is reused: names carry a hash of their content.
 // New files go through a temporary name, so a failed run never leaves a broken file.
 // Files the plan does not use are removed only after everything was written.
@@ -253,12 +274,18 @@ func (s *runner) run(
 	if err != nil {
 		return err
 	}
+	if s.stop.Load() {
+		return errStopped
+	}
 	prepareTime := time.Since(step)
 	step = time.Now()
 	keep := make(map[string]struct{})
 	total := len(plan.Sheets)
 	renderprogress.Sheets(0, total)
 	for _, back := range plan.Backs {
+		if s.stop.Load() {
+			return errStopped
+		}
 		keep[filepath.Base(back.Path)] = struct{}{}
 		if fs.FileExists(back.Path) {
 			continue
@@ -280,6 +307,9 @@ func (s *runner) run(
 	reused := 0
 	var drawn write.Timings
 	for i, sheet := range plan.Sheets {
+		if s.stop.Load() {
+			return errStopped
+		}
 		keep[filepath.Base(sheet.Path)] = struct{}{}
 		if fs.FileExists(sheet.Path) {
 			reused++

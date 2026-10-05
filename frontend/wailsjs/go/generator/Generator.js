@@ -5,3 +5,7 @@
 export function Game(arg1, arg2, arg3) {
   return window['go']['generator']['Generator']['Game'](arg1, arg2, arg3);
 }
+
+export function Stop() {
+  return window['go']['generator']['Generator']['Stop']();
+}

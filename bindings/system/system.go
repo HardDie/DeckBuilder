@@ -88,7 +88,8 @@ func (s *System) PreviewImage(req PreviewImageRequest) (*PreviewImageResult, err
 
 func (s *System) Status() *StatusResult {
 	status := renderprogress.Get()
-	if status.Status == renderprogress.Error || status.Status == renderprogress.Done {
+	switch status.Status {
+	case renderprogress.Error, renderprogress.Done, renderprogress.Stopped:
 		renderprogress.Reset()
 	}
 	kind := "No process"

@@ -13,7 +13,7 @@ The URLs written today are local paths: [ADR 005](https://github.com/HardDie/Dec
 | `render/compose` | Runs one render; the only caller of `generate` and `sheet`. Field-level notes: `internal/render/compose/README.md`. |
 | `render/generate` | Plans: walks the catalog, lays out pages, builds the TTS JSON. Draws nothing. |
 | `render/sheet` | Draws one page: decode, resize to the cell (`third_party/stbresize`), paint, libjpeg-turbo quality 80. |
-| `render/progress` | Process-wide status the window polls: `empty`, `in_progress`, `done`, `error`. |
+| `render/progress` | Process-wide status the window polls: `empty`, `in_progress`, `done`, `error`, `stopped`. |
 
 ## Who starts it
 
@@ -21,7 +21,9 @@ The window calls `bindings/generator.Game`. Scale below 1 becomes 1, then `compo
 
 `GenerateGame` returns as soon as the game exists, the cards are listed, and `result/<gameID>/` exists. Drawing continues in a goroutine. The window polls system `Status` about twice a second.
 
-Only one render runs at a time; a second call gets `ErrRenderInProgress`. Reading `done` or `error` resets the status to `empty`.
+Only one render runs at a time; a second call gets `ErrRenderInProgress`. Reading `done`, `error`, or `stopped` resets the status to `empty`.
+
+The dialog's **Stop** calls `Generator.Stop`. The sheet being drawn finishes and no other starts; the run writes no JSON, removes no stale file, and does not poke TTS. Sheets already drawn keep their hashed names, so the next render reuses them and loses no work.
 
 ## Steps
 

@@ -13,6 +13,15 @@
         <template v-else>the game</template>
       </template>
     </ui-progress>
+    <template #buttons>
+      <n-button
+        type="error"
+        :loading="stopping"
+        @click="stop"
+      >
+        {{ stopping ? 'Stopping…' : 'Stop' }}
+      </n-button>
+    </template>
   </ui-overlay>
 </template>
 
@@ -20,8 +29,11 @@
 // Shows how far a render got. MainView mounts it once Generate returns and
 // unmounts it on finished. Reading done or error resets the status to empty
 // (UC-09), so the first reading that is not in_progress ends the run.
+// Stop lets the sheet being drawn finish; the sheets drawn so far are kept and
+// the next render reuses them, so stopping loses no work.
 import { onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
+import api from '@/api'
 import { pollMs, usePoll } from '@/composables/progress'
 import { useSystemStore } from '@/stores/system'
 import UiOverlay from '@/components/ui/uiOverlay.vue'
@@ -38,6 +50,14 @@ const emit = defineEmits(['finished'])
 
 const systemStore = useSystemStore()
 const status = ref({ progress: 0, done: 0, total: 0 })
+const stopping = ref(false)
+
+const stop = () => {
+  stopping.value = true
+  api.games.stopGenerate().catch(() => {
+    stopping.value = false
+  })
+}
 
 const poll = usePoll(() =>
   systemStore.fetchCheckStatus().then(res => {
@@ -46,6 +66,11 @@ const poll = usePoll(() =>
       return
     }
     poll.stop()
+    if (res.status === 'stopped') {
+      useToast().info('Render stopped. The next render reuses the sheets already drawn.')
+      emit('finished')
+      return
+    }
     // A render that failed after it started: say why (the details are in the log).
     if (res.status === 'error') {
       useToast().error(res.message || 'Render failed.')

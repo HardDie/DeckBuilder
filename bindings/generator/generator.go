@@ -23,3 +23,10 @@ func (g *Generator) Game(gameID, sortOrder string, scale int) error {
 		Scale:     scale,
 	})
 }
+
+// Stop ends the render early: the sheet being drawn finishes, the rest wait for
+// the next render, which reuses the sheets already drawn. The window polls
+// System.Status until it reads "stopped".
+func (g *Generator) Stop() {
+	g.svc.Stop()
+}

@@ -18,7 +18,8 @@
 * **1a. Overlapping generate:** rejected with `ErrRenderInProgress` (UC-08 1a); the running job keeps the singleton.
 * **4b. Status `error`:** `message` says why the render failed; the window shows it as an error toast and closes the dialog.
 * **4a. Client misses the terminal poll:** next poll may already be `empty`.
+* **4c. Status `stopped`:** the user stopped the render (UC-08 3f); this call flushes it like `done`.
 
 ## Postconditions
 
-* UI must treat a single `done`/`error` payload as the completion signal and not expect it on the next request.
+* UI must treat a single `done`/`error`/`stopped` payload as the completion signal and not expect it on the next request.

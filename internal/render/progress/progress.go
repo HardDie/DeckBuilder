@@ -8,6 +8,8 @@ const (
 	InProgress = "in_progress"
 	Done       = "done"
 	Error      = "error"
+	// Stopped is a run the user stopped: the sheets drawn so far are kept.
+	Stopped = "stopped"
 )
 
 // State is one reading of the current run.
@@ -53,6 +55,11 @@ func Fail(err error) {
 		s.Status = Error
 		s.Err = err
 	})
+}
+
+// MarkStopped marks the run stopped by the user. The last percent stays.
+func MarkStopped() {
+	state.Update(func(s *State) { s.Status = Stopped })
 }
 
 // Get returns the current reading.

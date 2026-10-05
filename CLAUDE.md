@@ -324,14 +324,19 @@ Other locations:
 6. Card scale and back shadow come from settings.
 7. Progress (`internal/render/progress`) is a process-wide singleton.
    1. The GUI polls system `Status`.
-   2. Values: `empty`, `in_progress`, `done`, `error`.
-   3. Reading `done` or `error` resets it to `empty`.
+   2. Values: `empty`, `in_progress`, `done`, `error`, `stopped`.
+   3. Reading `done`, `error`, or `stopped` resets it to `empty`.
    4. Pollers treat that `empty` as "already observed".
    5. Only one generate runs at a time, so one run owns it.
    6. Overlapping generates are rejected with `ErrRenderInProgress`.
    7. An `error` status carries a message; the window shows it as a toast.
       1. `progress.Fail(err)` keeps the error; `System.Status` turns it into text.
       2. An unreadable image names its deck (`generate.UnreadableImage`).
+   8. The dialog's Stop calls `Generator.Stop`, like the migration's Stop.
+      1. The sheet being drawn finishes; no other starts.
+      2. No JSON is written, no stale file removed, no TTS spawn.
+      3. Drawn sheets keep their hashed names; the next render reuses them.
+      4. The status reads `stopped`; the window shows a toast.
 8. Compose is the only render path.
    1. The old `generator`, `page_drawer`, and `progress` were removed.
    2. `docs/wiki/Generation.md` and `internal/render/compose/README.md` describe compose.

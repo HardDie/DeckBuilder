@@ -74,7 +74,7 @@ Clicking a card does not open another level. This is the bottom of the catalog.
 
 ## Render
 
-Right-click the game and choose **Render**. A progress dialog covers the window until the job finishes, with the sheets drawn so far.
+Right-click the game and choose **Render**. A progress dialog covers the window until the job finishes, with the sheets drawn so far. **Stop** ends it after the current sheet; the next render picks up the sheets already drawn.
 
 The app writes into `DeckBuilderData/result/<game>` (on macOS, `~/DeckBuilderData/result/<game>`). Each game has its own folder, and rendering again only redraws the pages that changed:
 

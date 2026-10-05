@@ -150,6 +150,7 @@ export default {
     import: idle,
     duplicate: idle,
     generate: idle,
+    stopGenerate: idle,
   },
   collections: { ...collectionsApi, create: idle, update: idle, delete: idle },
   decks: { ...decksApi, create: idle, update: idle, delete: idle },

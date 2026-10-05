@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -162,6 +163,63 @@ func TestGenerateRejectsOverlap(t *testing.T) {
 	waitDone(t)
 }
 
+// gateCards holds a run in Prepare, at its first card image, until release is closed.
+type gateCards struct {
+	fake.Cards
+	entered chan struct{}
+	once    *sync.Once
+	release chan struct{}
+}
+
+func (g gateCards) GetImage(gameID, collectionID, deckID string, cardID int64) ([]byte, string, error) {
+	g.once.Do(func() { close(g.entered) })
+	<-g.release
+	return g.Cards.GetImage(gameID, collectionID, deckID, cardID)
+}
+
+// A stopped render draws no more sheets, writes no JSON, and keeps the files
+// of the last render; the next render runs as usual.
+func TestGenerateStop(t *testing.T) {
+	progress.Reset()
+	cfg, dir := newCfg(t)
+	w := raidWorld()
+	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
+	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
+
+	if err := gen.GenerateGame("raid", req); err != nil {
+		t.Fatal(err)
+	}
+	<-gate.entered
+	gen.Stop()
+	close(gate.release)
+	if status := waitFinished(t); status != progress.Stopped {
+		t.Fatalf("status %s, want stopped", status)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		t.Errorf("stopped before the first sheet, yet %s was written", e.Name())
+	}
+
+	if err := gen.GenerateGame("raid", req); err != nil {
+		t.Fatal("generate after a stop:", err)
+	}
+	waitDone(t)
+	if _, err := os.Stat(filepath.Join(dir, "raid.json")); err != nil {
+		t.Fatal("the render after a stop wrote no JSON:", err)
+	}
+
+	// Stop with no render running does nothing.
+	gen.Stop()
+	if err := gen.GenerateGame("raid", req); err != nil {
+		t.Fatal(err)
+	}
+	waitDone(t)
+}
+
 // panicTTS panics once at the last step of a run, then behaves like fake.Speech.
 type panicTTS struct {
 	fake.Speech
@@ -283,13 +341,13 @@ func waitDone(t *testing.T) {
 	}
 }
 
-// waitFinished waits for done or error and returns which one.
+// waitFinished waits for done, error, or stopped and returns which one.
 func waitFinished(t *testing.T) string {
 	t.Helper()
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		switch status := progress.Get().Status; status {
-		case progress.Done, progress.Error:
+		case progress.Done, progress.Error, progress.Stopped:
 			return status
 		}
 		time.Sleep(10 * time.Millisecond)

@@ -69,6 +69,15 @@ func TestStatusCarriesTheRenderError(t *testing.T) {
 	if got := s.Status().Data; got.Status != renderprogress.Done || got.Message != "" {
 		t.Fatalf("done status %+v", got)
 	}
+
+	renderprogress.Begin()
+	renderprogress.MarkStopped()
+	if got := s.Status().Data; got.Status != renderprogress.Stopped || got.Message != "" {
+		t.Fatalf("stopped status %+v", got)
+	}
+	if again := s.Status().Data; again.Status != renderprogress.Empty {
+		t.Fatalf("after reading stopped, status %+v", again)
+	}
 }
 
 // previewStub answers PreviewImage only; the binding passes its result through.
