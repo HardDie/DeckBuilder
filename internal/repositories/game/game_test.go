@@ -262,3 +262,66 @@ func TestGameLegacyTimestamps(t *testing.T) {
 	assert.Nil(t, stored.CreatedAt, "reading does not write timestamps back")
 	assert.Nil(t, stored.UpdatedAt)
 }
+
+// A new game is marked WebP (ADR 027); edits and duplicates keep the marker.
+func TestGameImageFormat(t *testing.T) {
+	g := initGame(t)
+	created, err := g.Create(CreateRequest{Name: "marked"})
+	require.NoError(t, err)
+	assert.Equal(t, entitiesGame.ImageFormatWebP, created.ImageFormat, "a new game is marked")
+
+	got, err := g.GetByID("marked")
+	require.NoError(t, err)
+	assert.Equal(t, entitiesGame.ImageFormatWebP, got.ImageFormat)
+
+	updated, err := g.Update("marked", UpdateRequest{Name: "marked", Description: "d"})
+	require.NoError(t, err)
+	assert.Equal(t, entitiesGame.ImageFormatWebP, updated.ImageFormat)
+
+	copied, err := g.Duplicate("marked", DuplicateRequest{Name: "copy"})
+	require.NoError(t, err)
+	assert.Equal(t, entitiesGame.ImageFormatWebP, copied.ImageFormat, "a duplicate keeps the marker")
+
+	cleared, err := g.SetImageFormat("marked", "")
+	require.NoError(t, err)
+	assert.Empty(t, cleared.ImageFormat)
+	got, err = g.GetByID("marked")
+	require.NoError(t, err)
+	assert.Empty(t, got.ImageFormat)
+
+	_, err = g.SetImageFormat("missing", entitiesGame.ImageFormatWebP)
+	assert.ErrorIs(t, err, apperr.ErrGameNotFound)
+}
+
+// Import keeps the archive's marker as it is (ADR 027): a marked archive is
+// trusted; one from an older version has none and is converted like any old game.
+func TestGameImportKeepsImageFormat(t *testing.T) {
+	tests := []struct {
+		name   string
+		format string
+		rename string
+	}{
+		{"marked archive", entitiesGame.ImageFormatWebP, ""},
+		{"archive from an older version", "", ""},
+		{"marked archive under a new name", entitiesGame.ImageFormatWebP, "Renamed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := initGame(t)
+			created, err := src.Create(CreateRequest{Name: "Packed"})
+			require.NoError(t, err)
+			_, err = src.SetImageFormat(created.ID, tt.format)
+			require.NoError(t, err)
+			data, err := src.Export(created.ID)
+			require.NoError(t, err)
+
+			dst := initGame(t)
+			got, err := dst.Import(data, tt.rename)
+			require.NoError(t, err)
+			assert.Equal(t, tt.format, got.ImageFormat)
+			stored, err := dst.GetByID(got.ID)
+			require.NoError(t, err)
+			assert.Equal(t, tt.format, stored.ImageFormat)
+		})
+	}
+}

@@ -1,6 +1,7 @@
 package collection
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -420,13 +421,11 @@ func (tt *collectionTest) testImage(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err := tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err := tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "png" {
-		t.Fatal("Image type error! [got]", imgType, "[want] png")
-	}
+	assertStoredWebP(t, stored, imgType, pngBody)
 
 	// Update collection
 	_, err = tt.serviceCollection.Update(tt.gameID, collectionID, UpdateRequest{
@@ -438,13 +437,11 @@ func (tt *collectionTest) testImage(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "jpeg" {
-		t.Fatal("Image type error! [got]", imgType, "[want] jpeg")
-	}
+	assertStoredWebP(t, stored, imgType, jpegBody)
 
 	// Update collection
 	_, err = tt.serviceCollection.Update(tt.gameID, collectionID, UpdateRequest{
@@ -507,13 +504,11 @@ func (tt *collectionTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err := tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err := tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "png" {
-		t.Fatal("Image type error! [got]", imgType, "[want] png")
-	}
+	assertStoredWebP(t, stored, imgType, pngImage)
 
 	// Update collection
 	_, err = tt.serviceCollection.Update(tt.gameID, collectionID, UpdateRequest{
@@ -525,13 +520,11 @@ func (tt *collectionTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "jpeg" {
-		t.Fatal("Image type error! [got]", imgType, "[want] jpeg")
-	}
+	assertStoredWebP(t, stored, imgType, jpegImage)
 
 	// Update collection
 	_, err = tt.serviceCollection.Update(tt.gameID, collectionID, UpdateRequest{
@@ -543,13 +536,11 @@ func (tt *collectionTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "gif" {
-		t.Fatal("Image type error! [got]", imgType, "[want] gif")
-	}
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Update collection
 	_, err = tt.serviceCollection.Update(tt.gameID, collectionID, UpdateRequest{
@@ -560,13 +551,11 @@ func (tt *collectionTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "gif" {
-		t.Fatal("Image type error! [got]", imgType, "[want] gif")
-	}
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Update collection
 	// A bad URL is not applied: the save succeeds and the old image stays
@@ -585,13 +574,11 @@ func (tt *collectionTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image is kept
-	_, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
+	stored, imgType, err = tt.serviceCollection.GetImage(tt.gameID, collectionID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "gif" {
-		t.Fatal("Image type error! [got]", imgType, "[want] gif")
-	}
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Delete collection
 	err = tt.serviceCollection.Delete(tt.gameID, collectionID)
@@ -635,13 +622,11 @@ func (tt *collectionTest) testRenameWithImage(t *testing.T) {
 	}
 
 	// New image lives under the new id
-	_, imgType, err := tt.serviceCollection.GetImage(tt.gameID, newID)
+	stored, imgType, err := tt.serviceCollection.GetImage(tt.gameID, newID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "jpeg" {
-		t.Fatal("Image type error! [got]", imgType, "[want] jpeg")
-	}
+	assertStoredWebP(t, stored, imgType, jpegImage)
 
 	// Old id is gone
 	_, _, err = tt.serviceCollection.GetImage(tt.gameID, oldID)
@@ -932,4 +917,17 @@ func FuzzCollection(f *testing.F) {
 			t.Fatal(err)
 		}
 	})
+}
+
+// assertStoredWebP checks that an uploaded image was stored as the WebP of source (ADR 027).
+// Equal bytes show it is that image, not only its format.
+func assertStoredWebP(t *testing.T, stored []byte, imgType string, source []byte) {
+	t.Helper()
+	want, err := images.ToWebP(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if imgType != "webp" || !bytes.Equal(stored, want) {
+		t.Fatalf("stored %s, %d bytes; want the WebP of the source, %d bytes", imgType, len(stored), len(want))
+	}
 }

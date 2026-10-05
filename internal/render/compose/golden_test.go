@@ -2,6 +2,9 @@ package compose_test
 
 import (
 	"bytes"
+	"image"
+	"image/draw"
+	"image/png"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -9,12 +12,13 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/compose"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/fake"
 	"github.com/HardDie/DeckBuilder/internal/render/progress"
 )
 
-// Fixture is five 8×12 solid PNGs in testdata/fixture.
+// Fixture is five 8×12 solid PNGs in testdata/fixture, stored as lossless WebP when loaded.
 // One game "Raid", one collection "base", two decks.
 // Bandits has one card (count 1), so the JSON emits a Card.
 // Crew has Ada (count 2) and Bo (count 1), so the JSON emits a Deck.
@@ -58,7 +62,19 @@ func loadFixture(t *testing.T) *fake.World {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return body
+		// The fixtures stay PNG to be easy to look at; the app stores WebP (ADR 027).
+		// Lossless, so the pixels, and the sheets, are the same as from the PNGs.
+		img, err := png.Decode(bytes.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		nrgba := image.NewNRGBA(img.Bounds())
+		draw.Draw(nrgba, nrgba.Rect, img, img.Bounds().Min, draw.Src)
+		stored, err := webp.EncodeLossless(nrgba)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stored
 	}
 	cfg := entitiesSettings.Default()
 	cfg.EnableBackShadow = true
@@ -93,7 +109,7 @@ func run(t *testing.T, data string, w *fake.World) {
 	t.Helper()
 	cfg := config.Get("test")
 	cfg.SetDataPath(data)
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)

@@ -8,18 +8,24 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/HardDie/DeckBuilder/internal/images"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/draw/libjpeg"
 )
 
 // A full 10×7 page from the 1312×962 inputs matches the sequential paint path byte for byte.
 func TestIntegrationFullPageMatchesSequential(t *testing.T) {
 	dir := filepath.Join("..", "bench", "testdata", "input")
+	// The inputs are PNG files; the app stores them as WebP (ADR 027).
 	read := func(name string) []byte {
 		body, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		return body
+		stored, err := images.ToWebP(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stored
 	}
 	names := []string{"face_a.png", "face_b.png", "face_wide.png"}
 	faces := make([][]byte, 69)

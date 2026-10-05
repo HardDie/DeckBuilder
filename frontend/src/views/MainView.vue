@@ -111,6 +111,8 @@ import { useItemsStore } from '@/stores/items'
 import { useStore } from '@/stores/main'
 import { useSystemStore } from '@/stores/system'
 import { useReplaceStore } from '@/stores/replace'
+import { useMigrationStore } from '@/stores/migration'
+import api from '@/api'
 import { useRouter, useRoute } from 'vue-router'
 
 import PageHeader from '@/components/layout/PageHeader.vue'
@@ -130,6 +132,12 @@ const route = useRoute()
 const itemsStore = useItemsStore()
 const mainStore = useStore()
 const systemStore = useSystemStore()
+const migrationStore = useMigrationStore()
+// After a conversion run, reload: converted games lose their warning badge.
+watch(
+  () => migrationStore.finished,
+  () => itemsStore.fetchItems({ ...route.params }),
+)
 const replaceStore = useReplaceStore()
 
 const isAddModal = ref(false)
@@ -298,10 +306,22 @@ const startCheckStatusPolling = () => {
   }, 500)
 }
 
+// A game made by an older version renders only after its images are converted
+// (ADR 027): instead of rendering, the conversion dialog opens and explains why.
 const onGenerate = id => {
-  itemsStore.fetchGenerateGame({ [currentPathId.value]: id }).then(() => {
-    startCheckStatusPolling()
-  })
+  api.migration
+    .check(id)
+    .then(res => {
+      if (!res.data.converted) {
+        const game = items.value.find(item => item.id === id)
+        migrationStore.askForRender(game?.name || id, res.data.notConverted)
+        return
+      }
+      itemsStore.fetchGenerateGame({ [currentPathId.value]: id }).then(() => {
+        startCheckStatusPolling()
+      })
+    })
+    .catch(() => {})
 }
 
 const onFilters = () => {
@@ -313,7 +333,13 @@ const onReplace = data => {
 }
 
 // Decks and cards need images to render; games and collections have no hasImage field.
+// A game made by an older version renders only after its images are converted (ADR 027).
 const imageWarning = item => {
+  if (mainStore.itemType === 'games') {
+    return item.imageFormat !== 'webp'
+      ? 'Images are not converted to WebP yet, so this game cannot be rendered. Click Render to convert them.'
+      : ''
+  }
   if (mainStore.itemType === 'cards') {
     return item.hasImage === false ? 'No image. Rendering needs one.' : ''
   }

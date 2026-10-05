@@ -24,7 +24,7 @@ var oldTime = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // twoDecks is one game with two one-page decks, so each can change alone.
 func twoDecks() *fake.World {
-	back := solidPNG(8, 12, color.RGBA{B: 180, A: 255})
+	back := solidWebP(8, 12, color.RGBA{B: 180, A: 255})
 	return &fake.World{
 		GameID:   "raid",
 		GameName: "Raid",
@@ -33,11 +33,11 @@ func twoDecks() *fake.World {
 			ID: "base",
 			Decks: []*fake.Deck{
 				{ID: "bandits", Name: "Bandits", Back: back, Cards: []*fake.Card{
-					{ID: 1, Name: "Lookout", Count: 1, Face: solidPNG(8, 12, color.RGBA{R: 180, A: 255})},
+					{ID: 1, Name: "Lookout", Count: 1, Face: solidWebP(8, 12, color.RGBA{R: 180, A: 255})},
 				}},
 				{ID: "crew", Name: "Crew", Back: back, Cards: []*fake.Card{
-					{ID: 2, Name: "Ada", Count: 1, Face: solidPNG(8, 12, color.RGBA{G: 180, A: 255})},
-					{ID: 3, Name: "Bo", Count: 1, Face: solidPNG(8, 12, color.RGBA{R: 90, G: 90, A: 255})},
+					{ID: 2, Name: "Ada", Count: 1, Face: solidWebP(8, 12, color.RGBA{G: 180, A: 255})},
+					{ID: 3, Name: "Bo", Count: 1, Face: solidWebP(8, 12, color.RGBA{R: 90, G: 90, A: 255})},
 				}},
 			},
 		}},
@@ -46,7 +46,7 @@ func twoDecks() *fake.World {
 
 func generate(t *testing.T, cfg *config.Config, w *fake.World) string {
 	t.Helper()
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -157,7 +157,7 @@ func TestGenerateReusesUnchangedPages(t *testing.T) {
 	t.Run("one_face_changed", func(t *testing.T) {
 		backdate(t, dir)
 		before := files(t, dir)
-		w.Collections[0].Decks[1].Cards[1].Face = solidPNG(8, 12, color.RGBA{G: 40, B: 200, A: 255})
+		w.Collections[0].Decks[1].Cards[1].Face = solidWebP(8, 12, color.RGBA{G: 40, B: 200, A: 255})
 
 		generate(t, cfg, w)
 		got := files(t, dir)
@@ -214,7 +214,7 @@ func TestGenerateRefusesMissingImages(t *testing.T) {
 	w := twoDecks()
 	w.MissingBacks = map[string]bool{"bandits": true}
 	w.MissingFaces = map[int64]bool{2: true}
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w})
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	err := gen.GenerateGame("raid", req)
@@ -255,7 +255,7 @@ func TestGenerateMissingImagesListIsCapped(t *testing.T) {
 	for id := int64(10); id < 18; id++ {
 		w.MissingFaces[id] = true
 	}
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if !errors.Is(err, apperr.ErrMissingImages) || !strings.Contains(err.Error(), "; and 3 more.") {
 		t.Fatalf("err %v, want 5 names and \"and 3 more\"", err)
@@ -268,7 +268,8 @@ func TestGenerateDamagedImageMessage(t *testing.T) {
 	cfg, _ := newCfg(t)
 	w := twoDecks()
 	bo := w.Collections[0].Decks[1].Cards[1]
-	bo.Face = bo.Face[:40] // header kept, pixels cut off; Ada's face still sets the cell
+	// Header kept, image data zeroed: it does not decode. Ada's face still sets the cell.
+	bo.Face = append(append([]byte{}, bo.Face[:20]...), make([]byte, 40)...)
 
 	if status := generate(t, cfg, w); status != progress.Error {
 		t.Fatalf("status %s, want error", status)

@@ -2,6 +2,9 @@ package game
 
 import "time"
 
+// ImageFormatWebP marks a game whose images are all WebP (ADR 027).
+const ImageFormatWebP = "webp"
+
 type Game struct {
 	ID          string
 	Name        string
@@ -9,6 +12,9 @@ type Game struct {
 	Image       string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	// ImageFormat is ImageFormatWebP once every image in the game is WebP (ADR 027).
+	// "" is a game from an older version or an archive, not converted yet.
+	ImageFormat string
 
 	// ImageError is set by create / update when the new image was not applied.
 	// It is never stored.

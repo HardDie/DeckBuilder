@@ -68,7 +68,7 @@
    1. One function turns uploaded bytes into WebP.
    2. Upload, URL download, preview, and migration all call it.
    3. JPEG EXIF orientation is applied, so photos stand upright.
-   4. A WebP upload is converted too, so every file has the same settings.
+   4. A WebP is kept as it is, after a full decode: no image is encoded twice.
 4. Encoder
    1. libwebp, linked as a static archive (`libwebp.a`, `libsharpyuv.a`).
    2. Pure Go has no WebP encoder.
@@ -85,16 +85,31 @@
    5. A binding converts the chosen file and returns the WebP to preview.
    6. A file that cannot be converted fails at preview, before save.
    7. 13.0, not 11.0: Go 1.27's linker already targets macOS 13 (`LSMinimumSystemVersion`).
+   8. A link is previewed the same way: the backend downloads and converts it.
+      1. The save still sends the link, so the URL is stored.
+      2. The save takes the preview's WebP and does not download again (`repositories` link cache).
+      3. It is used once and kept 10 minutes; a later save downloads fresh.
+   9. A previewed file is saved as its WebP, so the save does not convert it again.
 6. Game marker
    1. A converted game has `image_format: "webp"` in its `.info.json` data.
    2. A game created by this version gets the marker at once.
    3. Startup reads only the markers, never the images.
+   4. It lives in `FolderModel.ImageFormat` (`omitempty`); collections and decks never write it.
+   5. An edit starts from the stored folder data, so it keeps the marker.
+   6. A duplicate copies the sidecar, so it keeps the original's marker.
+   7. Setting the marker is an ordinary folder update: `updatedAt` changes.
 7. Migration of existing games
    1. At startup, games without the marker are converted.
    2. A modal names those games and their image counts first.
-   3. The whole app is blocked until it ends.
+   3. The whole app is blocked while it runs.
    4. A progress bar shows the game and n of total images.
    5. Images are converted in parallel.
+   6. The user can leave, to fix a game the migration cannot convert.
+      1. **Later** closes the dialog before it starts.
+      2. **Stop** ends a run: images in progress finish whole; the rest wait for the next start.
+      3. A game left part-way gets no marker.
+   7. The game list marks every game without the marker, like a deck with cards missing images.
+
 8. Safety of each image
    1. An image that is already WebP is skipped.
    2. Decode, apply orientation, encode WebP q95.
@@ -103,6 +118,8 @@
    5. Replace the file atomically: temporary file, fsync, rename.
    6. fsentry gains this atomic replace; `UpdateBinary` rewrote in place.
    7. A crash leaves each image either old or new, never broken.
+   8. The backup is fsynced before the original is replaced.
+   9. Ordinary edits replace an image the same way (`UpdateBinary`), not delete and create.
 9. Resume
    1. Closing the app mid-migration is safe.
    2. The next start finds the same games without the marker.
@@ -128,10 +145,20 @@
     4. Generation decodes only WebP, with libwebp.
        1. The other decoders are not on the render path.
     5. Pages are re-rendered once after migration: their bytes changed.
+    6. The `BackURL` file is a PNG encoded from the WebP: Tabletop Simulator does not read WebP.
+       1. Its name hashes `backVersion` with the stored bytes, so old files are not reused.
+    7. `sheetVersion` went to 2: libwebp decodes slightly differently from Go.
+    8. Measured on 1025 cards: 27 s, from 65 s with the JPEG and PNG files.
+    9. The Render button asks first (`Migration.Check`), so the user never sees the refusal.
+       1. A game not converted opens the conversion dialog, saying why it cannot render.
+       2. **Convert** runs the same conversion as at startup; then the user renders again.
+       3. The refusal in `GenerateGame` stays, for a render that skips the check.
+
 14. Archives
-    1. Import writes the files as they are and removes the marker.
-    2. The migration then converts the game, with its progress and safety.
-    3. A WebP archive imports quickly: its images are skipped.
+    1. Import writes the files as they are and keeps the archive's marker: a marked archive is trusted.
+    2. An archive from an older version has no marker; it is converted like any older game.
+       1. Its tile shows the warning; Render and the next start offer the conversion.
+    3. An archive exported by this version is marked, so it renders at once.
     4. An archive exported by this version does not import into an older one.
 
 ## Consequences
@@ -151,10 +178,14 @@
 3. Backups double disk use until the user deletes them.
 4. libwebp is a new static dependency on four targets.
 5. macOS 10.13–12 are no longer listed as supported; Go 1.27 does not support them.
-6. A large collection blocks the app at its first start (about 1 minute per 1000 large cards on 10 cores).
+6. A large collection blocks the app at its first start.
+   1. Measured: 1098 images (368 MB) in 3 minutes on an M4, 10 workers.
+   2. Go's JPEG decode under parallel load and two fsyncs per image are most of it.
 7. Applying EXIF orientation can turn existing cards that were sideways on sheets.
 8. An image that falls back to lossless is encoded twice.
    1. About 0.7 s per large card when lossy is kept, single thread.
+9. A hand-made archive marked WebP but holding other formats is trusted.
+   1. Its render then fails with "an image in deck … could not be read".
 
 ### Neutral
 
@@ -172,4 +203,4 @@
 7. Migration service, backups, disk check, resume.
 8. Migration modal and progress in the window.
 9. Generation gate and WebP-only decoding.
-10. Archive import removes the marker.
+10. Archive import keeps the marker as it is (no code change; a test pins it).

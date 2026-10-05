@@ -155,6 +155,7 @@ func TestToWebPRejects(t *testing.T) {
 		{"empty", nil, apperr.ErrUnsupportedImage, ""},
 		{"damaged png", truncated, apperr.ErrUnsupportedImage, "damaged"},
 		{"over the pixel cap", pngHeader(16000, 16000), apperr.ErrImageTooLarge, "megapixels"},
+		{"tiny file, huge header", pngHeader(50000, 50000), apperr.ErrImageTooLarge, "megapixels"},
 		{"side over the WebP limit", pngHeader(16384, 100), apperr.ErrImageTooLarge, "16383 pixels on a side"},
 	}
 	for _, tt := range tests {
@@ -254,5 +255,42 @@ func TestToWebPChoosesLossyOrLossless(t *testing.T) {
 				t.Fatalf("lossy result %.1f dB, want >= %d", p, lossyMinPSNR)
 			}
 		})
+	}
+}
+
+// A WebP is already the stored format: it is kept byte for byte, never encoded again,
+// so a copied stored image loses nothing. A damaged WebP is still rejected.
+func TestToWebPKeepsWebP(t *testing.T) {
+	for name, encode := range map[string]func(*image.NRGBA) ([]byte, error){
+		"lossy":    func(img *image.NRGBA) ([]byte, error) { return webp.Encode(img, 80) },
+		"lossless": webp.EncodeLossless,
+	} {
+		t.Run(name, func(t *testing.T) {
+			in, err := encode(picture(true))
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err := ToWebP(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(out, in) {
+				t.Fatalf("WebP was re-encoded: %d bytes in, %d out", len(in), len(out))
+			}
+		})
+	}
+
+	stored, err := ToWebP(encode(t, func(b *bytes.Buffer) error { return png.Encode(b, smooth()) }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := ToWebP(stored)
+	if err != nil || !bytes.Equal(again, stored) {
+		t.Fatalf("converting a stored image again changed it (%v)", err)
+	}
+
+	damagedWebP := append([]byte{}, stored[:len(stored)/2]...)
+	if _, err := ToWebP(damagedWebP); !stderrors.Is(err, apperr.ErrUnsupportedImage) {
+		t.Fatalf("damaged WebP: got %v, want ErrUnsupportedImage", err)
 	}
 }

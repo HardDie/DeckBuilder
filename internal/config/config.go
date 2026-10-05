@@ -70,6 +70,12 @@ func (c *Config) Results() string {
 	return filepath.Join(c.Data, c.Result)
 }
 
+// Backups is the folder of images kept by the WebP migration (ADR 027).
+// The user deletes them by hand.
+func (c *Config) Backups() string {
+	return filepath.Join(c.Data, "backup")
+}
+
 // Logs is the folder of the app log (see ADR 026).
 func (c *Config) Logs() string {
 	return filepath.Join(c.Data, "logs")

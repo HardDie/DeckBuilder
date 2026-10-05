@@ -14,6 +14,8 @@ type Game interface {
 	Duplicate(gameID string, req DuplicateRequest) (*entitiesGame.Game, error)
 	Export(gameID string) ([]byte, error)
 	Import(data []byte, name string) (*entitiesGame.Game, error)
+	// SetImageFormat stores the game's image format marker (ADR 027); "" removes it.
+	SetImageFormat(gameID, format string) (*entitiesGame.Game, error)
 }
 
 type CreateRequest struct {

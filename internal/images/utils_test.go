@@ -3,13 +3,7 @@ package images
 import (
 	"bytes"
 	"encoding/binary"
-	stderrors "errors"
 	"hash/crc32"
-	"image"
-	"image/png"
-	"testing"
-
-	"github.com/HardDie/DeckBuilder/internal/apperr"
 )
 
 // pngHeader returns a PNG that has only a signature and an IHDR chunk.
@@ -27,38 +21,4 @@ func pngHeader(width, height uint32) []byte {
 	out.Write(ihdr.Bytes())
 	_ = binary.Write(&out, binary.BigEndian, crc32.ChecksumIEEE(ihdr.Bytes()))
 	return out.Bytes()
-}
-
-func TestValidateImage(t *testing.T) {
-	var small bytes.Buffer
-	if err := png.Encode(&small, image.NewRGBA(image.Rect(0, 0, 100, 100))); err != nil {
-		t.Fatal(err)
-	}
-
-	tests := []struct {
-		name    string
-		input   []byte
-		wantErr *apperr.Error
-	}{
-		{name: "small_png", input: small.Bytes()},
-		{name: "not_an_image", input: []byte("text"), wantErr: apperr.ErrUnsupportedImage},
-		// At the limit the header passes; decode then fails on the missing data.
-		{name: "header_at_limit", input: pngHeader(16384, 8192), wantErr: apperr.ErrUnsupportedImage},
-		{name: "header_over_limit", input: pngHeader(16384, 8193), wantErr: apperr.ErrImageTooLarge},
-		{name: "bomb_header", input: pngHeader(50000, 50000), wantErr: apperr.ErrImageTooLarge},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			imgType, err := ValidateImage(tt.input)
-			if tt.wantErr == nil {
-				if err != nil || imgType != "png" {
-					t.Fatalf("got %q, %v", imgType, err)
-				}
-				return
-			}
-			if !stderrors.Is(err, tt.wantErr) {
-				t.Fatalf("err %v, want %v", err, tt.wantErr)
-			}
-		})
-	}
 }

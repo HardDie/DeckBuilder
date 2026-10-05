@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
+	"github.com/HardDie/DeckBuilder/internal/config"
 	"github.com/HardDie/DeckBuilder/internal/dto"
 	"github.com/HardDie/DeckBuilder/internal/network"
 	renderprogress "github.com/HardDie/DeckBuilder/internal/render/progress"
+	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
 )
 
 func TestDownloadStatusDTO(t *testing.T) {
@@ -66,5 +68,36 @@ func TestStatusCarriesTheRenderError(t *testing.T) {
 	renderprogress.Finish()
 	if got := s.Status().Data; got.Status != renderprogress.Done || got.Message != "" {
 		t.Fatalf("done status %+v", got)
+	}
+}
+
+// previewStub answers PreviewImage only; the binding passes its result through.
+type previewStub struct {
+	servicesSystem.System
+	gotURL string
+	got    []byte
+	out    []byte
+	err    error
+}
+
+func (s *previewStub) PreviewImage(imageURL string, data []byte) ([]byte, error) {
+	s.gotURL, s.got = imageURL, data
+	return s.out, s.err
+}
+
+func TestPreviewImage(t *testing.T) {
+	stub := &previewStub{out: []byte("RIFF....WEBP")}
+	b := New(config.Config{}, stub)
+	res, err := b.PreviewImage(PreviewImageRequest{Image: "https://x/a.png", ImageFile: []byte("png bytes")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stub.gotURL != "https://x/a.png" || string(stub.got) != "png bytes" || string(res.Data) != "RIFF....WEBP" {
+		t.Fatalf("sent %q %q, got %q", stub.gotURL, stub.got, res.Data)
+	}
+
+	stub.err = apperr.ErrUnsupportedImage
+	if _, err := b.PreviewImage(PreviewImageRequest{ImageFile: []byte("x")}); !errors.Is(err, apperr.ErrUnsupportedImage) {
+		t.Fatalf("got %v, want ErrUnsupportedImage", err)
 	}
 }

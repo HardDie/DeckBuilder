@@ -2,10 +2,11 @@ import {
   DownloadStatus,
   GetSettings,
   GetVersion,
+  PreviewImage,
   Status,
   UpdateSettings,
 } from '../../wailsjs/go/system/System'
-import { withBindingError } from '@/api/wails'
+import { fileToBase64, withBindingError } from '@/api/wails'
 
 export default {
   getSettings() {
@@ -29,5 +30,14 @@ export default {
   },
   getVersion() {
     return withBindingError(GetVersion())
+  },
+  // previewImage returns the WebP a save would store (ADR 027), as base64: a chosen
+  // file is converted, a link is downloaded and converted. An image that cannot be
+  // saved rejects, with an error toast.
+  async previewImage({ file = null, link = '' }) {
+    const result = await withBindingError(
+      PreviewImage({ image: link, imageFile: file ? await fileToBase64(file) : '' }),
+    )
+    return result.data
   },
 }

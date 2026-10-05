@@ -2,10 +2,8 @@ package layout_test
 
 import (
 	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
-	"hash/crc32"
 	"image"
 	"image/color"
 	"image/color/palette"
@@ -16,12 +14,13 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/layout"
 )
 
 func TestPagesNamesAndCell(t *testing.T) {
-	face := pngBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
-	back := pngBytes(t, 8, 12, color.RGBA{B: 80, A: 255})
+	face := webpBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
+	back := webpBytes(t, 8, 12, color.RGBA{B: 80, A: 255})
 	dir := t.TempDir()
 	pages, backs, err := layout.Pages(dir, []layout.Deck{
 		{ID: "bandits", Back: back, Faces: [][]byte{face}},
@@ -51,7 +50,7 @@ func TestPagesNamesAndCell(t *testing.T) {
 }
 
 func TestPagesSecondPageKeepsCell(t *testing.T) {
-	face := pngBytes(t, 4, 4, color.RGBA{A: 255})
+	face := webpBytes(t, 4, 4, color.RGBA{A: 255})
 	faces := make([][]byte, 70)
 	for i := range faces {
 		faces[i] = face
@@ -75,26 +74,14 @@ func TestPagesSecondPageKeepsCell(t *testing.T) {
 }
 
 func TestCellScaleAndWideHeader(t *testing.T) {
-	face := pngBytes(t, 8, 12, color.RGBA{G: 10, A: 255})
+	face := webpBytes(t, 8, 12, color.RGBA{G: 10, A: 255})
 	w, h := cell(t, face, 2)
 	if w != 4 || h != 6 {
 		t.Fatalf("scaled %dx%d", w, h)
 	}
-	w, h = cell(t, pngHeader(2000, 100), 1)
+	w, h = cell(t, webpBytes(t, 2000, 100, color.RGBA{A: 255}), 1)
 	if w != 1000 || h != 50 {
 		t.Fatalf("wide %dx%d", w, h)
-	}
-}
-
-func TestJPEGHeader(t *testing.T) {
-	img := image.NewRGBA(image.Rect(0, 0, 3, 5))
-	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 80}); err != nil {
-		t.Fatal(err)
-	}
-	w, h := cell(t, buf.Bytes(), 1)
-	if w != 3 || h != 5 {
-		t.Fatalf("jpeg %dx%d", w, h)
 	}
 }
 
@@ -109,36 +96,20 @@ func cell(t *testing.T, raw []byte, scale int) (int, int) {
 	return pages[0].CellW, pages[0].CellH
 }
 
-// pngHeader is a PNG with only its signature and a complete IHDR chunk:
-// enough for image.DecodeConfig, with no pixel data.
-func pngHeader(w, h int) []byte {
-	var ihdr bytes.Buffer
-	ihdr.WriteString("IHDR")
-	_ = binary.Write(&ihdr, binary.BigEndian, uint32(w))
-	_ = binary.Write(&ihdr, binary.BigEndian, uint32(h))
-	ihdr.Write([]byte{8, 6, 0, 0, 0}) // 8-bit RGBA, no interlace
-
-	var out bytes.Buffer
-	out.WriteString("\x89PNG\r\n\x1a\n")
-	_ = binary.Write(&out, binary.BigEndian, uint32(ihdr.Len()-4))
-	out.Write(ihdr.Bytes())
-	_ = binary.Write(&out, binary.BigEndian, crc32.ChecksumIEEE(ihdr.Bytes()))
-	return out.Bytes()
-}
-
-func pngBytes(t *testing.T, w, h int, c color.RGBA) []byte {
+// webpBytes is a one-color image stored as the app stores images (WebP, ADR 027).
+func webpBytes(t *testing.T, w, h int, c color.RGBA) []byte {
 	t.Helper()
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			img.SetRGBA(x, y, c)
+			img.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
 		}
 	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
+	data, err := webp.EncodeLossless(img)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return buf.Bytes()
+	return data
 }
 
 func sheetName(deck string, page int) *regexp.Regexp {
@@ -147,11 +118,11 @@ func sheetName(deck string, page int) *regexp.Regexp {
 
 // The sheet name changes exactly when something drawn on the page changes.
 func TestPagesNameFollowsContent(t *testing.T) {
-	red := pngBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
-	blue := pngBytes(t, 8, 12, color.RGBA{B: 200, A: 255})
-	back := pngBytes(t, 8, 12, color.RGBA{G: 80, A: 255})
-	otherBack := pngBytes(t, 8, 12, color.RGBA{G: 90, A: 255})
-	big := pngBytes(t, 16, 24, color.RGBA{R: 200, A: 255})
+	red := webpBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
+	blue := webpBytes(t, 8, 12, color.RGBA{B: 200, A: 255})
+	back := webpBytes(t, 8, 12, color.RGBA{G: 80, A: 255})
+	otherBack := webpBytes(t, 8, 12, color.RGBA{G: 90, A: 255})
+	big := webpBytes(t, 16, 24, color.RGBA{R: 200, A: 255})
 
 	name := func(faces [][]byte, back []byte, scale int, shadow bool) string {
 		t.Helper()
@@ -187,18 +158,30 @@ func TestPagesNameFollowsContent(t *testing.T) {
 	}
 }
 
-func TestPagesReadsEveryAcceptedFormat(t *testing.T) {
-	var gifBuf bytes.Buffer
-	if err := gif.Encode(&gifBuf, image.NewPaletted(image.Rect(0, 0, 8, 12), palette.Plan9), nil); err != nil {
-		t.Fatal(err)
+// Every stored image is WebP (ADR 027); rendering reads nothing else.
+// Any other format is an ImageError naming the deck.
+func TestPagesReadsOnlyWebP(t *testing.T) {
+	if w, h := cell(t, webpBytes(t, 8, 12, color.RGBA{A: 255}), 1); w != 8 || h != 12 {
+		t.Fatalf("webp %dx%d", w, h)
 	}
-	if w, h := cell(t, gifBuf.Bytes(), 1); w != 8 || h != 12 {
-		t.Fatalf("gif %dx%d", w, h)
+	img := image.NewRGBA(image.Rect(0, 0, 8, 12))
+	encode := func(f func(*bytes.Buffer) error) []byte {
+		var buf bytes.Buffer
+		if err := f(&buf); err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes()
 	}
-
-	_, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Faces: [][]byte{[]byte("not an image")}}}, 1, false)
-	var imageErr *layout.ImageError
-	if !errors.As(err, &imageErr) || imageErr.DeckID != "crew" {
-		t.Fatalf("err %v, want an ImageError for deck crew", err)
+	for name, raw := range map[string][]byte{
+		"jpeg":         encode(func(b *bytes.Buffer) error { return jpeg.Encode(b, img, nil) }),
+		"png":          encode(func(b *bytes.Buffer) error { return png.Encode(b, img) }),
+		"gif":          encode(func(b *bytes.Buffer) error { return gif.Encode(b, image.NewPaletted(img.Rect, palette.Plan9), nil) }),
+		"not an image": []byte("not an image"),
+	} {
+		_, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Faces: [][]byte{raw}}}, 1, false)
+		var imageErr *layout.ImageError
+		if !errors.As(err, &imageErr) || imageErr.DeckID != "crew" {
+			t.Errorf("%s: err %v, want an ImageError for deck crew", name, err)
+		}
 	}
 }

@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"testing"
+
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 )
 
 func TestShadeShadowChangesPixels(t *testing.T) {
@@ -34,4 +37,35 @@ func pngBytes(t *testing.T, w, h int, c color.RGBA) []byte {
 		t.Fatal(err)
 	}
 	return buf.Bytes()
+}
+
+// The BackURL file: a PNG with exactly the stored WebP's pixels (TTS does not read WebP).
+func TestPNG(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 6, 4))
+	for i := range src.Pix {
+		src.Pix[i] = uint8(i * 7)
+	}
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	stored, err := webp.EncodeLossless(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := PNG(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := png.Decode(bytes.NewReader(out))
+	if err != nil {
+		t.Fatalf("not a PNG: %v", err)
+	}
+	nrgba := image.NewNRGBA(got.Bounds())
+	draw.Draw(nrgba, nrgba.Rect, got, image.Point{}, draw.Src)
+	if !bytes.Equal(nrgba.Pix, src.Pix) {
+		t.Fatal("pixels changed")
+	}
+	if _, err := PNG([]byte("not webp")); err == nil {
+		t.Fatal("want an error for bytes that are not WebP")
+	}
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/HardDie/DeckBuilder/bindings/errfmt"
 	"github.com/HardDie/DeckBuilder/bindings/game"
 	bindingsGenerator "github.com/HardDie/DeckBuilder/bindings/generator"
+	bindingsMigration "github.com/HardDie/DeckBuilder/bindings/migration"
 	bindingsReplace "github.com/HardDie/DeckBuilder/bindings/replace"
 	bindingsSearch "github.com/HardDie/DeckBuilder/bindings/search"
 	bindingsSystem "github.com/HardDie/DeckBuilder/bindings/system"
@@ -63,6 +64,7 @@ func main() {
 	searches := bindingsSearch.New(backend.search)
 	generators := bindingsGenerator.New(backend.generator)
 	replaces := bindingsReplace.New(backend.replace)
+	migrations := bindingsMigration.New(backend.migration)
 
 	err = wails.Run(&options.App{
 		Title:  "DeckBuilder",
@@ -96,6 +98,7 @@ func main() {
 			searches,
 			generators,
 			replaces,
+			migrations,
 		},
 	})
 

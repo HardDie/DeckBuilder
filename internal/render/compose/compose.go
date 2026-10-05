@@ -20,11 +20,13 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/render/generate"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
 	renderprogress "github.com/HardDie/DeckBuilder/internal/render/progress"
+	sheetback "github.com/HardDie/DeckBuilder/internal/render/sheet/back"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/write"
 	servicesCard "github.com/HardDie/DeckBuilder/internal/services/card"
 	servicesCollection "github.com/HardDie/DeckBuilder/internal/services/collection"
 	servicesDeck "github.com/HardDie/DeckBuilder/internal/services/deck"
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
+	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
 	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
 	servicesTTS "github.com/HardDie/DeckBuilder/internal/services/tts"
 	"github.com/HardDie/DeckBuilder/internal/tts_entity"
@@ -46,6 +48,7 @@ type runner struct {
 	serviceDeck       servicesDeck.Deck
 	serviceCard       servicesCard.Card
 	serviceSystem     servicesSystem.System
+	serviceMigration  servicesMigration.Migration
 	serviceTTS        servicesTTS.TTS
 
 	// running is true from the start of GenerateGame until the run ends.
@@ -60,6 +63,7 @@ func New(
 	serviceDeck servicesDeck.Deck,
 	serviceCard servicesCard.Card,
 	serviceSystem servicesSystem.System,
+	serviceMigration servicesMigration.Migration,
 	serviceTTS servicesTTS.TTS,
 ) Generator {
 	return &runner{
@@ -69,6 +73,7 @@ func New(
 		serviceDeck:       serviceDeck,
 		serviceCard:       serviceCard,
 		serviceSystem:     serviceSystem,
+		serviceMigration:  serviceMigration,
 		serviceTTS:        serviceTTS,
 	}
 }
@@ -111,6 +116,15 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 	if len(missing) > 0 {
 		return apperr.With(apperr.ErrMissingImages, missingMessage(missing))
 	}
+	// Rendering decodes WebP only (ADR 027). A game made by an older version waits
+	// for its conversion; one whose images are all WebP already is marked here.
+	notWebP, err := s.serviceMigration.EnsureConverted(gameItem.ID)
+	if err != nil {
+		return err
+	}
+	if len(notWebP) > 0 {
+		return apperr.With(apperr.ErrImagesNotConverted, notConvertedMessage(notWebP, decks, order))
+	}
 	// Each game renders into its own folder; the previous files stay until the run succeeds.
 	dir := filepath.Join(s.cfg.Results(), gameItem.ID)
 	removeLegacyFiles(s.cfg.Results())
@@ -143,6 +157,53 @@ func missingMessage(missing []string) string {
 		msg += fmt.Sprintf("; and %d more", rest)
 	}
 	return msg + "."
+}
+
+// notConvertedMessage is the text the window shows when images are not WebP yet.
+// Images are named by catalog names, like missingMessage; the rest are counted.
+func notConvertedMessage(images []servicesMigration.NotConverted, decks map[catalog.Deck][]catalog.Card, order []catalog.Deck) string {
+	type cardKey struct {
+		collection, deck string
+		id               int64
+	}
+	deckNames := make(map[string]string, len(order))
+	cardNames := make(map[cardKey]string)
+	for _, d := range order {
+		deckNames[d.ID] = d.Name
+		for _, c := range decks[d] {
+			cardNames[cardKey{c.CollectionID, d.ID, c.ID}] = c.Name
+		}
+	}
+	name := func(n servicesMigration.NotConverted) string {
+		deck := deckNames[n.Deck]
+		if deck == "" {
+			deck = n.Deck
+		}
+		switch {
+		case n.CardID != 0:
+			card := cardNames[cardKey{n.Collection, n.Deck, n.CardID}]
+			if card == "" {
+				card = fmt.Sprint(n.CardID)
+			}
+			return fmt.Sprintf("card %q in deck %q", card, deck)
+		case n.Deck != "":
+			return fmt.Sprintf("back of deck %q", deck)
+		case n.Collection != "":
+			return fmt.Sprintf("image of collection %q", n.Collection)
+		default:
+			return "the game image"
+		}
+	}
+	shown := images[:min(len(images), missingShown)]
+	names := make([]string, len(shown))
+	for i, n := range shown {
+		names[i] = name(n)
+	}
+	msg := "Render needs every image converted to WebP. Not converted: " + strings.Join(names, "; ")
+	if rest := len(images) - len(shown); rest > 0 {
+		msg += fmt.Sprintf("; and %d more", rest)
+	}
+	return msg + ". Convert them first (the Render button offers it), or replace those images."
 }
 
 // safeRun calls run and turns a panic into an error.
@@ -202,8 +263,13 @@ func (s *runner) run(
 		if fs.FileExists(back.Path) {
 			continue
 		}
-		err := fs.WriteAtomic(back.Path, func(tmp string) error {
-			return fs.CreateAndProcess(tmp, back.Body, fs.BinToWriter)
+		body, err := sheetback.PNG(back.Body)
+		if err != nil {
+			slog.Warn("deck back does not decode", "deck", back.DeckName, "err", err)
+			return generate.UnreadableImage(back.DeckName)
+		}
+		err = fs.WriteAtomic(back.Path, func(tmp string) error {
+			return fs.CreateAndProcess(tmp, body, fs.BinToWriter)
 		})
 		if err != nil {
 			return err

@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
+	"github.com/HardDie/DeckBuilder/internal/config"
+	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
 )
 
 func TestImageWarning(t *testing.T) {
@@ -89,5 +91,16 @@ func TestWriteRequestImageFileFormats(t *testing.T) {
 	var arg []byte
 	if err := json.Unmarshal([]byte(`"`+base64.StdEncoding.EncodeToString(want)+`"`), &arg); err != nil || !bytes.Equal(arg, want) {
 		t.Fatalf("[]byte argument %v, err %v", arg, err)
+	}
+}
+
+// The window marks a game not converted to WebP; the DTO carries the marker as is.
+func TestGameDTOImageFormat(t *testing.T) {
+	cfg := config.Config{GameImagePath: "/api/games/%s/image"}
+	for format, want := range map[string]string{entitiesGame.ImageFormatWebP: "webp", "": ""} {
+		got := GameDTO(cfg, entitiesGame.Game{ID: "g", ImageFormat: format})
+		if got.ImageFormat != want {
+			t.Errorf("ImageFormat %q → %q, want %q", format, got.ImageFormat, want)
+		}
 	}
 }

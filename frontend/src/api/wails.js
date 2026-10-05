@@ -31,6 +31,16 @@ export function fileToBase64(blob) {
   })
 }
 
+// base64ToBlob turns a Go []byte result (a base64 string) back into a Blob.
+export function base64ToBlob(base64, type) {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return new Blob([bytes], { type })
+}
+
 async function imageFileBytes(file) {
   if (!(file instanceof Blob)) {
     return ''

@@ -33,7 +33,7 @@
               ref="uploader"
               :on-change="onFileUpload"
               :max="1"
-              accept=".png,.jpg,.jpeg,.gif"
+              accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff"
             >
               <n-upload-dragger style="background: #e3ded6">
                 <div style="margin-bottom: 12px">
@@ -98,6 +98,7 @@ import UiModal from '@/components/ui/uiModal.vue'
 import { computed, reactive, watch, toRef, ref } from 'vue'
 import { ArchiveOutlined } from '@vicons/material'
 import api from '@/api'
+import { base64ToBlob } from '@/api/wails'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -197,14 +198,81 @@ watch(selectedTab, () => {
   clearFile()
 })
 
+// The preview is the WebP a save would store (ADR 027). The backend converts a
+// chosen file, or downloads and converts a link. A file it cannot convert is
+// dropped, so it is never saved; a converted file is what the save sends, so it
+// is not converted twice. A link is still saved as the link.
+// previewToken ignores an answer that arrives after the image changed again.
+const converted = ref({ url: '', blob: null })
+let previewToken = 0
+let linkTimer = null
+// Wait until typing stops, and for something that looks like a full link,
+// so a half-typed link does not raise error toasts.
+const linkDelayMs = 600
+const looksLikeLink = /^https?:\/\/\S+\.\S+/i
+
+const startPreview = () => {
+  clearTimeout(linkTimer)
+  converted.value = { url: '', blob: null }
+  return ++previewToken
+}
+
+const showConverted = (token, base64) => {
+  if (token !== previewToken) {
+    return
+  }
+  converted.value = {
+    url: `data:image/webp;base64,${base64}`,
+    blob: base64ToBlob(base64, 'image/webp'),
+  }
+}
+
+const previewFile = file => {
+  const token = startPreview()
+  api.system
+    .previewImage({ file })
+    .then(base64 => showConverted(token, base64))
+    .catch(() => {
+      if (token === previewToken) {
+        clearFile()
+      }
+    })
+}
+
+const previewLink = link => {
+  const token = startPreview()
+  if (!link || link === initialDataRef.value?.image || !looksLikeLink.test(link)) {
+    return
+  }
+  linkTimer = setTimeout(() => {
+    api.system
+      .previewImage({ link })
+      .then(base64 => showConverted(token, base64))
+      .catch(() => {})
+  }, linkDelayMs)
+}
+
+watch(
+  () => form.imageFile,
+  file => (file ? previewFile(file) : previewLink(form.image)),
+)
+watch(
+  () => form.image,
+  link => {
+    if (!form.imageFile) {
+      previewLink(link)
+    }
+  },
+)
+
 const previewImage = computed(() => {
   if (form.imageFile) {
-    return URL.createObjectURL(form.imageFile)
+    return converted.value.url
   }
   if (form.image === initialDataRef?.value?.image) {
     return initialDataRef?.value?.cachedImage
   }
-  return form.image
+  return converted.value.url
 })
 
 const title = computed(
@@ -252,7 +320,8 @@ const onAdd = () => {
       name: form.name,
       description: form.description,
       image: form.imageFile ? '' : form.image,
-      imageFile: form.imageFile,
+      // The converted WebP when its preview is ready, so the save does not convert again.
+      imageFile: form.imageFile ? converted.value.blob || form.imageFile : null,
       count: form.count,
       variables,
     },

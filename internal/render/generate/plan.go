@@ -29,10 +29,12 @@ type Sheet struct {
 	Path     string
 }
 
-// File is a non-image result: a raw back PNG.
+// File is a deck back for BackURL: the stored WebP; compose writes it as PNG.
+// DeckName names the deck for messages.
 type File struct {
-	Path string
-	Body []byte
+	DeckName string
+	Path     string
+	Body     []byte
 }
 
 // Plan is everything the drawer and the JSON writer need.
@@ -126,7 +128,7 @@ func Prepare(
 		"pages", len(pages))
 	rawBacks := make([]File, len(backs))
 	for i, back := range backs {
-		rawBacks[i] = File{Path: back.Path, Body: back.Body}
+		rawBacks[i] = File{DeckName: deckNames[back.DeckID], Path: back.Path, Body: back.Body}
 	}
 	return Plan{
 		Sheets:   sheets,

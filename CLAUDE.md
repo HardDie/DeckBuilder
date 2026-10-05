@@ -133,12 +133,17 @@ Must have:
    3. A missing one never blocks a save: the save warns, the list marks it.
    4. Render refuses to start and names what is missing.
    5. See [ADR 024](docs/architecture/024-required-deck-and-card-images.md).
+   6. Stored as WebP, whatever the upload format ([ADR 027](docs/architecture/027-webp-image-storage.md)).
+      1. Accepted: PNG, JPEG, GIF, WebP, BMP, TIFF.
+      2. The dialog previews a file or a link through `System.PreviewImage`.
+      3. A WebP is stored as it is; no image is encoded twice.
 3. Cards carry Lua variables (`map[string]string`).
 4. Cards carry a `count`: copies in the rendered deck.
 5. Render a game.
    1. Output: sprite-sheet images plus one TTS Saved Object JSON.
    2. Output dir: `DeckBuilderData/result/<gameID>`.
 6. Export and import a game as a zip.
+   1. Import keeps `image_format` as it is; an archive without it is converted ([ADR 027](docs/architecture/027-webp-image-storage.md)).
 7. Duplicate a game.
 8. Recursive search across the tree.
 9. Replace local `file://` image paths in generated JSON with hosted URLs.
@@ -155,6 +160,12 @@ Must have:
     9. Log level `debug`, `info`, `warn`, or `error`; the dialog edits it too.
        1. Missing or unknown reads as `info`.
        2. It applies at once, without a restart.
+12. Convert games from older versions to WebP once ([ADR 027](docs/architecture/027-webp-image-storage.md), UC-14).
+    1. A dialog at startup lists them and blocks the window while it runs.
+    2. Originals go to `DeckBuilderData/backup/webp`; the user deletes them.
+    3. Closing the app midway is safe; the next start goes on.
+    4. **Later** and **Stop** let the user out, to fix a broken game; it stays unconverted.
+    5. The game list marks an unconverted game (`imageFormat` in the game DTO).
 
 Known limitation. Do not "fix" it by inventing a host.
 1. Generated JSON points at local image paths.
@@ -195,6 +206,9 @@ Out of scope unless explicitly requested:
    3. Create stores no URL. Update keeps the old image and URL.
    4. The binding `Result` carries `warning`; the GUI shows a toast.
    5. Limits: [ADR 020](docs/architecture/020-image-input-limits.md).
+   6. The image is converted to WebP before any write (`images.ToWebP`).
+   7. A link the dialog just previewed is not downloaded again on save.
+      1. The preview leaves its WebP; the save takes it once (10 min, 16 links).
 9. A card count is at least 1.
    1. The card service raises a lower count to 1 on create and update.
    2. The card repository reads a stored count below 1 as 1.
@@ -212,7 +226,7 @@ Process:
 UI calls:
 1. Catalog verbs are Wails bindings in `bindings/<area>`, not REST.
    1. Game (with export and import), collection, deck, card.
-   2. System, search, generator, replace.
+   2. System, search, generator, replace, migration.
 2. One binding struct per pane.
 3. Bindings map DTOs from `internal/dto` to services.
 4. DTO timestamps are RFC3339 strings.
@@ -312,10 +326,10 @@ Other locations:
    2. `docs/wiki/Generation.md` and `internal/render/compose/README.md` describe compose.
    3. Goldens in `compose/testdata/golden` are the byte reference.
 9. Speed.
-   1. PNG decode is the main cost, about 38 ms per 1312×962 face.
+   1. WebP decode (libwebp) is the main cost, about 42 ms per 1987×2708 face.
    2. `write.Draw` decodes and resizes faces in parallel, up to GOMAXPROCS.
    3. Repository `GetImage` reads only the header (`images.ImageType`).
-   4. Uploads still fully decode (`images.ValidateImage`).
+   4. Uploads fully decode and convert to WebP (`images.ToWebP`).
    5. Never fully decode an image just to learn its format.
    6. Paint and encode stay on one goroutine.
       1. Drawing cells in the workers saved only ~3%.
@@ -339,6 +353,17 @@ Other locations:
     4. Turn them on with the log level setting (`debug`).
     5. `make dev-debug` compiles Go with `-N -l`: a render is about 3.4× slower.
     6. Measure speed with `make dev` or `make build`, never `make dev-debug`.
+12. Rendering reads WebP only ([ADR 027](docs/architecture/027-webp-image-storage.md)).
+    1. `GenerateGame` calls `migration.EnsureConverted` after the missing-image check.
+    2. An unmarked game whose images are all WebP is marked and renders.
+    3. Otherwise it refuses with `ErrImagesNotConverted`, naming up to 5 images.
+    4. `write.Draw` decodes with libwebp; `layout` reads sizes with `webp.Size`.
+    5. The `BackURL` file is a PNG encoded from the WebP (`back.PNG`): TTS does not read WebP.
+    6. Bump `layout.backVersion` when that file's encoding changes.
+    7. Measured: 1025 cards in 27 s, from 65 s with JPEG/PNG and Go decoders.
+    8. The window calls `Migration.Check` before a render.
+       1. A game not converted opens the conversion dialog instead (render variant).
+       2. After the run the list reloads, so the game loses its warning badge.
 
 ## Tabletop Simulator
 
@@ -400,6 +425,13 @@ File formats:
       1. `wire.go` applies it at startup, after the settings are read.
       2. Saving the setting applies it at once (`logger.SetLevel`).
       3. `app started` is written before that, so no level hides it.
+8. A game's `.info.json` data has `image_format: "webp"` once all its images are WebP.
+   1. New games get it at once; see [ADR 027](docs/architecture/027-webp-image-storage.md).
+   2. Collections and decks never carry it.
+9. `Data/backup/webp/<game>/…` keeps the originals the migration replaced.
+   1. Same folders as the game; the extension is the old format (`12.jpeg`).
+   2. The user deletes it by hand.
+   3. `services/migration` converts; `repositories/gameimages` reads, backs up, and replaces.
 
 ## Version
 
@@ -415,13 +447,9 @@ File formats:
    2. Keep it short.
 2. This file is for agents and contributors.
 3. Decisions: [docs/architecture](docs/architecture/INDEX.md).
-   1. New core decisions get an ADR with the next number.
-   2. Add a row to `INDEX.md`.
 4. Scenarios: [docs/use-cases](docs/use-cases/INDEX.md).
-   1. New user-visible behavior gets a use case from `_TEMPLATE.md`.
 5. Package notes: [docs/wiki](docs/wiki/Home.md).
-   1. GitHub-wiki markdown, slug links without `.md`.
-   2. Publish by copying into `DeckBuilder.wiki.git`.
+6. Rules for ADRs, use cases, and the wiki live in the global `~/.claude/CLAUDE.md`.
 
 ## Working agreements
 

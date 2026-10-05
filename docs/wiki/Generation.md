@@ -29,7 +29,7 @@ Only one render runs at a time; a second call gets `ErrRenderInProgress`. Readin
 2. `catalog.Collect` walks collections, decks, and cards in the requested sort order.
 3. `result/<gameID>/` is created if missing. Nothing is deleted yet.
 4. In the goroutine, `generate.Prepare` reads every back and face, picks the cell size from the first face of each deck, splits decks into pages of at most 69 faces, and builds the JSON.
-5. Back files are written as-is. Each page goes through `sheet/write.Draw`: faces are decoded and resized in parallel with `stb_image_resize2` (Catmull-Rom), then painted and encoded. Progress steps once per page.
+5. Back files are written as PNG, decoded from the stored WebP (Tabletop Simulator does not read WebP). Each page goes through `sheet/write.Draw`: faces are decoded and resized in parallel with `stb_image_resize2` (Catmull-Rom), then painted and encoded. Progress steps once per page.
 6. The JSON is written, files the plan no longer uses are removed, then `SendToTTS` receives the inner bag.
 
 ## Reuse

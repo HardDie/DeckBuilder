@@ -107,8 +107,10 @@ var (
 
 // Rendering.
 var (
-	ErrRenderInProgress = newErr("a render is already running", ErrBusy)
-	ErrMissingImages    = newErr("render needs an image for every deck and card", ErrInvalid)
+	ErrRenderInProgress    = newErr("a render is already running", ErrBusy)
+	ErrMigrationInProgress = newErr("the image conversion is already running", ErrBusy)
+	ErrMissingImages       = newErr("render needs an image for every deck and card", ErrInvalid)
+	ErrImagesNotConverted  = newErr("render needs every image converted to WebP", ErrInvalid)
 )
 
 // Tabletop Simulator.

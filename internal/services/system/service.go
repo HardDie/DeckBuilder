@@ -5,6 +5,7 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/repositories"
 	repositoriesSettings "github.com/HardDie/DeckBuilder/internal/repositories/settings"
 	"github.com/HardDie/DeckBuilder/pkg/logger"
 )
@@ -59,4 +60,10 @@ func (s *system) UpdateSettings(req UpdateSettingsRequest) (*entitiesSettings.Se
 	// The new level applies at once; the next launch reads it in wire.go.
 	logger.SetLevel(updated.SlogLevel())
 	return &updated, nil
+}
+
+// PreviewImage goes through the same download and conversion as a save,
+// and leaves a link's WebP for that save, so it is not downloaded twice.
+func (s *system) PreviewImage(imageURL string, data []byte) ([]byte, error) {
+	return repositories.PreviewImageBytes(imageURL, data)
 }

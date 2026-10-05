@@ -17,6 +17,7 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/fs"
 	"github.com/HardDie/DeckBuilder/internal/images"
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/back"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/draw/libjpeg"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/fit"
@@ -31,11 +32,14 @@ const (
 	cellH = 733
 )
 
+// input holds the page as the app stores it: WebP bytes (ADR 027), decoded once
+// for the stage benchmarks. pngFaces are the original files, for the upload benchmark.
 type input struct {
 	faces    []image.Image
 	back     image.Image
 	rawFaces [][]byte
 	rawBack  []byte
+	pngFaces [][]byte
 }
 
 var (
@@ -54,19 +58,28 @@ func load(b *testing.B) input {
 			}
 			return body
 		}
+		store := func(png []byte) []byte {
+			stored, err := images.ToWebP(png)
+			if err != nil {
+				b.Fatal(err)
+			}
+			return stored
+		}
 		names := []string{"face_a.png", "face_b.png", "face_wide.png"}
+		pngs := make([][]byte, len(names))
 		raw := make([][]byte, len(names))
 		dec := make([]image.Image, len(names))
 		for i, name := range names {
-			raw[i] = read(name)
-			img, err := images.ImageFromBinary(raw[i])
+			pngs[i] = read(name)
+			raw[i] = store(pngs[i])
+			img, err := webp.Decode(raw[i])
 			if err != nil {
 				b.Fatal(err)
 			}
 			dec[i] = img
 		}
-		loaded.rawBack = read("back.png")
-		back, err := images.ImageFromBinary(loaded.rawBack)
+		loaded.rawBack = store(read("back.png"))
+		back, err := webp.Decode(loaded.rawBack)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -74,6 +87,7 @@ func load(b *testing.B) input {
 		for i := 0; i < faceCount; i++ {
 			loaded.faces = append(loaded.faces, dec[i%len(dec)])
 			loaded.rawFaces = append(loaded.rawFaces, raw[i%len(raw)])
+			loaded.pngFaces = append(loaded.pngFaces, pngs[i%len(pngs)])
 		}
 	})
 	return loaded
@@ -151,23 +165,23 @@ func BenchmarkStageDecode(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		for _, raw := range in.rawFaces {
-			if _, err := images.ImageFromBinary(raw); err != nil {
+			if _, err := webp.Decode(raw); err != nil {
 				b.Fatal(err)
 			}
 		}
-		if _, err := images.ImageFromBinary(in.rawBack); err != nil {
+		if _, err := webp.Decode(in.rawBack); err != nil {
 			b.Fatal(err)
 		}
 	}
 }
 
-// Full decode, as on upload, against the header read in repository GetImage.
-func BenchmarkStageFormatValidate(b *testing.B) {
+// Conversion to WebP, as on upload (ADR 027), against the header read in repository GetImage.
+func BenchmarkStageUploadConvert(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		for _, raw := range in.rawFaces {
-			if _, err := images.ValidateImage(raw); err != nil {
+		for _, raw := range in.pngFaces {
+			if _, err := images.ToWebP(raw); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -260,7 +274,7 @@ func BenchmarkParDecode(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		parallel(len(in.rawFaces), func(j int) {
-			if _, err := images.ImageFromBinary(in.rawFaces[j]); err != nil {
+			if _, err := webp.Decode(in.rawFaces[j]); err != nil {
 				b.Error(err)
 			}
 		})
@@ -282,7 +296,7 @@ func BenchmarkParDecodeResize(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		parallel(len(in.rawFaces), func(j int) {
-			img, err := images.ImageFromBinary(in.rawFaces[j])
+			img, err := webp.Decode(in.rawFaces[j])
 			if err != nil {
 				b.Error(err)
 				return

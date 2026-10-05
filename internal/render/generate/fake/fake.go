@@ -14,6 +14,7 @@ import (
 	servicesCollection "github.com/HardDie/DeckBuilder/internal/services/collection"
 	servicesDeck "github.com/HardDie/DeckBuilder/internal/services/deck"
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
+	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
 	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
 	servicesTTS "github.com/HardDie/DeckBuilder/internal/services/tts"
 )
@@ -26,6 +27,8 @@ type World struct {
 	Collections  []*Coll
 	MissingBacks map[string]bool
 	MissingFaces map[int64]bool
+	// NotWebP is what EnsureConverted returns: images the game has not converted.
+	NotWebP []servicesMigration.NotConverted
 
 	mu    sync.Mutex
 	sorts []string
@@ -75,6 +78,9 @@ type Systems struct{ *World }
 
 // Speech is the TTS service.
 type Speech struct{ *World }
+
+// Migrations is the WebP migration service; only its render check is used.
+type Migrations struct{ *World }
 
 func (w *World) noteSort(field string) {
 	w.mu.Lock()
@@ -238,6 +244,10 @@ func (Systems) UpdateSettings(servicesSystem.UpdateSettingsRequest) (*entitiesSe
 	return nil, nil
 }
 
+func (Systems) PreviewImage(string, []byte) ([]byte, error) {
+	panic("fake: preview is not part of a render")
+}
+
 func (Speech) SetHTTPPort(int) {}
 func (s Speech) SendToTTS(data any) {
 	s.mu.Lock()
@@ -295,3 +305,13 @@ func (w *World) findCard(collectionID, deckID string, cardID int64) *Card {
 	}
 	return nil
 }
+
+func (m Migrations) EnsureConverted(string) ([]servicesMigration.NotConverted, error) {
+	return m.NotWebP, nil
+}
+func (Migrations) Pending() ([]servicesMigration.PendingGame, error) {
+	panic("fake: the migration does not run in a render")
+}
+func (Migrations) Start() error                     { panic("fake: the migration does not run in a render") }
+func (Migrations) Stop()                            {}
+func (Migrations) Status() servicesMigration.Status { return servicesMigration.Status{} }

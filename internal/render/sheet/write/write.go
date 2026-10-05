@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/HardDie/DeckBuilder/internal/fs"
-	"github.com/HardDie/DeckBuilder/internal/images"
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/back"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/draw/libjpeg"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/fit"
@@ -35,7 +35,8 @@ type Timings struct {
 }
 
 // Draw paints faces and the back into path and reports how long each part took.
-// Cell width and height are already chosen. Faces and back are the original file bytes.
+// Cell width and height are already chosen. Faces and back are the stored WebP bytes:
+// rendering decodes WebP only, with libwebp (ADR 027).
 // Faces and the back are decoded and resized in parallel, at most GOMAXPROCS at a time.
 func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path string) (Timings, error) {
 	var t Timings
@@ -43,7 +44,7 @@ func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path st
 	// decodeResize decodes raw, then resizes it with prepare, adding to both sums.
 	decodeResize := func(raw []byte, prepare func(image.Image) image.Image) (image.Image, error) {
 		start := time.Now()
-		img, err := images.ImageFromBinary(raw)
+		img, err := webp.Decode(raw)
 		decoded := time.Now()
 		decodeSum.Add(int64(decoded.Sub(start)))
 		if err != nil {

@@ -2,7 +2,6 @@ package images
 
 import (
 	"bytes"
-	stderrors "errors"
 	"image"
 	"image/draw"
 	"image/gif"
@@ -17,26 +16,6 @@ import (
 // maxImagePixels caps width × height of an accepted image (128 MP, e.g. 16384×8192).
 // Decoding allocates about 4 bytes per pixel.
 const maxImagePixels = 16384 * 8192
-
-// ValidateImage checks the header size first, then fully decodes input.
-// A tiny file can declare huge dimensions, so the header check comes before decode.
-func ValidateImage(input []byte) (string, error) {
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(input))
-	if stderrors.Is(err, image.ErrFormat) {
-		return "", apperr.ErrUnsupportedImage
-	}
-	if err != nil {
-		return "", damaged(err)
-	}
-	if int64(cfg.Width)*int64(cfg.Height) > maxImagePixels {
-		return "", apperr.Withf(apperr.ErrImageTooLarge, "image is too large: %dx%d, max %d megapixels", cfg.Width, cfg.Height, maxImagePixels>>20)
-	}
-	_, imgType, err := image.Decode(bytes.NewBuffer(input))
-	if err != nil {
-		return "", damaged(err)
-	}
-	return imgType, nil
-}
 
 // ImageType reads only the header. Use it for stored images that were validated on upload.
 func ImageType(input []byte) (string, error) {

@@ -39,6 +39,7 @@ func GameDTO(cfg config.Config, item entitiesGame.Game) dto.Game {
 		Description: item.Description,
 		Image:       item.Image,
 		CachedImage: fmt.Sprintf(cfg.GameImagePath+"?%s", item.ID, utils.HashForTime(&item.UpdatedAt)),
+		ImageFormat: item.ImageFormat,
 		CreatedAt:   formatTimestamp(item.CreatedAt),
 		UpdatedAt:   formatTimestamp(item.UpdatedAt),
 	}

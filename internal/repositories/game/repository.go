@@ -33,12 +33,21 @@ func New(db *fsentry.DB) Game {
 	}
 }
 
+// Create makes a game. A new game is marked WebP at once: every image it gets
+// is converted on save (ADR 027). If the marker cannot be written, the game is
+// still made; the migration marks it at the next start.
 func (r *game) Create(req CreateRequest) (*entitiesGame.Game, error) {
 	saved, err := r.folder.Create(nil, repositories.FolderWrite(req))
 	if err != nil {
 		return nil, err
 	}
-	return toEntity(saved.Info, saved.ImageError), nil
+	info := saved.Info
+	if marked, err := r.folder.SetImageFormat(nil, info.ID, entitiesGame.ImageFormatWebP); err != nil {
+		slog.Warn("mark new game as webp", "game", info.ID, "err", err)
+	} else {
+		info = marked
+	}
+	return toEntity(info, saved.ImageError), nil
 }
 
 func (r *game) GetByID(gameID string) (*entitiesGame.Game, error) {
@@ -67,6 +76,14 @@ func (r *game) Update(gameID string, req UpdateRequest) (*entitiesGame.Game, err
 		return nil, err
 	}
 	return toEntity(saved.Info, saved.ImageError), nil
+}
+
+func (r *game) SetImageFormat(gameID, format string) (*entitiesGame.Game, error) {
+	info, err := r.folder.SetImageFormat(nil, gameID, format)
+	if err != nil {
+		return nil, err
+	}
+	return toEntity(info, nil), nil
 }
 
 func (r *game) DeleteByID(gameID string) error {
@@ -131,6 +148,7 @@ func toEntity(info repositories.FolderInfo, imageErr error) *entitiesGame.Game {
 		Image:       info.Data.Image.String(),
 		CreatedAt:   createdAt,
 		UpdatedAt:   updatedAt,
+		ImageFormat: info.Data.ImageFormat,
 		ImageError:  imageErr,
 	}
 }

@@ -97,3 +97,16 @@ func TestWriteAtomic(t *testing.T) {
 		t.Fatal("FileExists: a file is true, a folder is false")
 	}
 }
+
+func TestFreeSpace(t *testing.T) {
+	free, err := FreeSpace(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if free == 0 {
+		t.Fatal("no free space reported for the temp folder")
+	}
+	if _, err := FreeSpace(filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Fatal("a missing path must be an error")
+	}
+}

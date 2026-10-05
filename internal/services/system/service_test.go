@@ -1,10 +1,15 @@
 package system
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/png"
 	"io"
 	"log/slog"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/HardDie/fsentry"
@@ -14,6 +19,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/images"
 	repositoriesSettings "github.com/HardDie/DeckBuilder/internal/repositories/settings"
 	"github.com/HardDie/DeckBuilder/pkg/logger"
 )
@@ -133,4 +139,42 @@ func TestUpdateSettingsLogLevel(t *testing.T) {
 	_, err = s.UpdateSettings(UpdateSettingsRequest{CardScale: 1, LogLevel: entitiesSettings.LogLevelInfo})
 	require.NoError(t, err)
 	assert.False(t, debugOn(), "back to Info")
+}
+
+// The preview is the image a save would store: WebP from a file or a link,
+// a WebP kept as it is, and the same error a save would give for a bad image.
+func TestPreviewImage(t *testing.T) {
+	s := newSystem(t)
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 8, 8))))
+	pngBytes := buf.Bytes()
+	want, err := images.ToWebP(pngBytes)
+	require.NoError(t, err)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/ok.png" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write(pngBytes)
+	}))
+	defer srv.Close()
+
+	got, err := s.PreviewImage("", pngBytes)
+	require.NoError(t, err)
+	assert.Equal(t, want, got, "file")
+
+	got, err = s.PreviewImage(srv.URL+"/ok.png", nil)
+	require.NoError(t, err)
+	assert.Equal(t, want, got, "link")
+
+	got, err = s.PreviewImage("", want)
+	require.NoError(t, err)
+	assert.Equal(t, want, got, "a WebP is not encoded again")
+
+	_, err = s.PreviewImage(srv.URL+"/missing.png", nil)
+	assert.ErrorIs(t, err, apperr.ErrDownloadFailed)
+
+	_, err = s.PreviewImage("", []byte("not an image"))
+	assert.ErrorIs(t, err, apperr.ErrUnsupportedImage)
 }

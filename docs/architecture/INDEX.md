@@ -2,7 +2,7 @@
 
 ADRs live in this folder. Number them in order (`001`, `002`, …). Status is one of: Proposed, Accepted, Deprecated, Superseded.
 
-These records describe **decisions already embodied in this repository**, so agents and humans share the same product vision. They are not a port plan.
+These records describe **decisions already embodied in this repository**, so agents and humans share the same product vision. They are not a port plan. Proposed records are researched but parked: findings kept for later work.
 
 | ID | Title | Status |
 |---|---|---|

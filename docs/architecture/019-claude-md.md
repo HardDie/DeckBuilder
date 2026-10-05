@@ -33,6 +33,9 @@ Use option 2.
 5. The rest of ADR 006 stands.
    1. README for users.
    2. ADRs, use cases, and wiki under `docs/`.
+6. Rules for ADRs, use cases, and the wiki moved to the global `~/.claude/CLAUDE.md`.
+   1. ADR and use-case skeletons live there.
+   2. `docs/use-cases/_TEMPLATE.md` is removed.
 
 ## Consequences
 
@@ -49,3 +52,5 @@ Use option 2.
 
 1. Older ADRs still name `CURSOR.md`.
 2. Read that name as `CLAUDE.md`.
+3. ADR 006 still says "copy `_TEMPLATE.md`".
+4. Read that as the use-case skeleton in the global rules.

@@ -6,14 +6,13 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
-	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/HardDie/DeckBuilder/internal/images"
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/back"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/draw/libjpeg"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/fit"
@@ -39,8 +38,8 @@ func TestRunRecoversPanic(t *testing.T) {
 }
 
 func TestDrawMatchesLibjpeg(t *testing.T) {
-	face := pngBytes(t, 8, 12, color.RGBA{R: 220, G: 20, B: 40, A: 255})
-	rawBack := pngBytes(t, 8, 12, color.RGBA{G: 180, B: 40, A: 255})
+	face := webpBytes(t, 8, 12, color.RGBA{R: 220, G: 20, B: 40, A: 255})
+	rawBack := webpBytes(t, 8, 12, color.RGBA{G: 180, B: 40, A: 255})
 	path := filepath.Join(t.TempDir(), "sheet.jpg")
 	if _, err := Draw([][]byte{face}, rawBack, 8, 12, false, path); err != nil {
 		t.Fatal(err)
@@ -67,8 +66,8 @@ func TestDrawMatchesLibjpeg(t *testing.T) {
 }
 
 func TestDrawShadowChangesPixels(t *testing.T) {
-	face := pngBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
-	rawBack := pngBytes(t, 8, 12, color.RGBA{B: 200, A: 255})
+	face := webpBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
+	rawBack := webpBytes(t, 8, 12, color.RGBA{B: 200, A: 255})
 	plain := filepath.Join(t.TempDir(), "a.jpg")
 	shaded := filepath.Join(t.TempDir(), "b.jpg")
 	if _, err := Draw([][]byte{face}, rawBack, 8, 12, false, plain); err != nil {
@@ -91,8 +90,8 @@ func TestDrawShadowChangesPixels(t *testing.T) {
 }
 
 func TestDrawUsesTheGivenCell(t *testing.T) {
-	face := pngBytes(t, 8, 12, color.RGBA{G: 180, A: 255})
-	rawBack := pngBytes(t, 8, 12, color.RGBA{R: 180, A: 255})
+	face := webpBytes(t, 8, 12, color.RGBA{G: 180, A: 255})
+	rawBack := webpBytes(t, 8, 12, color.RGBA{R: 180, A: 255})
 	path := filepath.Join(t.TempDir(), "sheet.jpg")
 	if _, err := Draw([][]byte{face}, rawBack, 4, 6, false, path); err != nil {
 		t.Fatal(err)
@@ -115,13 +114,13 @@ func painted(t *testing.T, faces [][]byte, rawBack []byte, cellW, cellH int, sha
 	t.Helper()
 	drawn := make([]image.Image, len(faces))
 	for i, raw := range faces {
-		img, err := images.ImageFromBinary(raw)
+		img, err := webp.Decode(raw)
 		if err != nil {
 			t.Fatal(err)
 		}
 		drawn[i] = fit.Resize(img, cellW, cellH)
 	}
-	decoded, err := images.ImageFromBinary(rawBack)
+	decoded, err := webp.Decode(rawBack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,24 +128,26 @@ func painted(t *testing.T, faces [][]byte, rawBack []byte, cellW, cellH int, sha
 	return sheet
 }
 
-func pngBytes(t *testing.T, w, h int, c color.RGBA) []byte {
+// webpBytes is a one-color image stored as the app stores images (WebP, ADR 027).
+func webpBytes(t *testing.T, w, h int, c color.RGBA) []byte {
 	t.Helper()
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			img.SetRGBA(x, y, c)
+			img.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
 		}
 	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
+	data, err := webp.EncodeLossless(img)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return buf.Bytes()
+	return data
 }
 
 func TestDrawMarksUndecodableImages(t *testing.T) {
-	good := pngBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
-	broken := good[:40] // a valid header, then the pixels are cut off
+	good := webpBytes(t, 8, 12, color.RGBA{R: 200, A: 255})
+	// A valid header, then zeros instead of image data: it does not decode.
+	broken := append(append([]byte{}, good[:20]...), make([]byte, 40)...)
 	path := filepath.Join(t.TempDir(), "sheet.jpg")
 
 	tests := []struct {
@@ -169,8 +170,8 @@ func TestDrawMarksUndecodableImages(t *testing.T) {
 }
 
 func TestDrawReportsTimings(t *testing.T) {
-	face := pngBytes(t, 64, 96, color.RGBA{R: 220, A: 255})
-	rawBack := pngBytes(t, 64, 96, color.RGBA{B: 180, A: 255})
+	face := webpBytes(t, 64, 96, color.RGBA{R: 220, A: 255})
+	rawBack := webpBytes(t, 64, 96, color.RGBA{B: 180, A: 255})
 	path := filepath.Join(t.TempDir(), "sheet.jpg")
 	got, err := Draw([][]byte{face, face}, rawBack, 32, 48, true, path)
 	if err != nil {

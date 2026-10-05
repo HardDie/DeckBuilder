@@ -5,6 +5,7 @@ import cards from '@/api/cards'
 import system from '@/api/system'
 import search from '@/api/search'
 import replace from '@/api/replace'
+import migration from '@/api/migration'
 import screenshotApi from '@/api/screenshot'
 import { useToast } from 'vue-toastification'
 
@@ -27,6 +28,7 @@ const live = {
   system,
   search,
   replace,
+  migration,
 }
 
 // Chosen once at load. Client-side routing drops the query; the module stays stubbed.

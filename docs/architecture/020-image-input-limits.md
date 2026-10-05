@@ -92,3 +92,10 @@ Use option 3.
    1. They passed a full decode on upload.
 2. A body read error is now `NetworkBadResponse`, not `InternalError`.
 3. A timeout, before or during the body, is `NetworkTimeout`.
+
+## Later
+
+1. 2026-10-05: `images.ValidateImage` was replaced by `images.ToWebP` (ADR 027).
+   1. It checks the header and the pixel cap first, as before.
+   2. It also rejects a side over 16383 pixels, WebP's limit.
+   3. It returns the WebP that is stored.

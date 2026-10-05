@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
+	"github.com/HardDie/DeckBuilder/internal/images"
 )
 
 func TestResolveImage(t *testing.T) {
@@ -22,6 +23,11 @@ func TestResolveImage(t *testing.T) {
 		t.Fatal(err)
 	}
 	pngBytes := buf.Bytes()
+	// Every new image is stored as WebP (ADR 027); the encoder is deterministic.
+	pngWebP, err := images.ToWebP(pngBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/ok.png" {
@@ -44,10 +50,10 @@ func TestResolveImage(t *testing.T) {
 		{name: "create_without_image"},
 		{name: "same_url_keeps_file", oldURL: okURL, newURL: okURL, want: ImageChange{URL: okURL}},
 		{name: "clear", oldURL: okURL, want: ImageChange{Clear: true}},
-		{name: "new_url", newURL: okURL, want: ImageChange{URL: okURL, Data: pngBytes}},
-		{name: "new_file", newFile: pngBytes, want: ImageChange{Data: pngBytes}},
-		{name: "new_file_replaces_url", oldURL: okURL, newFile: pngBytes, want: ImageChange{Data: pngBytes}},
-		{name: "file_wins_over_url", newURL: missingURL, newFile: pngBytes, want: ImageChange{Data: pngBytes}},
+		{name: "new_url", newURL: okURL, want: ImageChange{URL: okURL, Data: pngWebP}},
+		{name: "new_file", newFile: pngBytes, want: ImageChange{Data: pngWebP}},
+		{name: "new_file_replaces_url", oldURL: okURL, newFile: pngBytes, want: ImageChange{Data: pngWebP}},
+		{name: "file_wins_over_url", newURL: missingURL, newFile: pngBytes, want: ImageChange{Data: pngWebP}},
 		{name: "bad_url_on_create", newURL: missingURL, want: ImageChange{}, wantErr: true},
 		{name: "bad_url_keeps_old", oldURL: okURL, newURL: missingURL, want: ImageChange{URL: okURL}, wantErr: true},
 		{name: "bad_file_keeps_old", oldURL: okURL, newURL: okURL, newFile: []byte("text"), want: ImageChange{URL: okURL}, wantErr: true},

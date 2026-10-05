@@ -18,20 +18,41 @@ type FsentrySentinels struct {
 	NotExist *apperr.Error
 }
 
-// ImageBytes downloads imageURL when it is set, then validates the bytes.
-// Otherwise it validates data.
+// ImageBytes is the image a save stores: imageURL downloaded when it is set,
+// otherwise data, converted to WebP (ADR 027). Any accepted format works
+// (PNG, JPEG, GIF, WebP, BMP, TIFF).
+// A link the dialog previewed in the last minutes is taken from the preview
+// instead of downloaded again (linkCache); it is used once.
 func ImageBytes(imageURL string, data []byte) ([]byte, error) {
-	if imageURL != "" {
-		downloaded, err := network.DownloadBytes(imageURL)
-		if err != nil {
-			return nil, err
-		}
-		data = downloaded
+	if imageURL == "" {
+		return images.ToWebP(data)
 	}
-	if _, err := images.ValidateImage(data); err != nil {
+	if converted, ok := convertedLinks.take(imageURL); ok {
+		return converted, nil
+	}
+	return downloadWebP(imageURL)
+}
+
+// PreviewImageBytes is the image the dialog previews: the same conversion as
+// ImageBytes. A link is always downloaded fresh, and its WebP is kept for the save.
+func PreviewImageBytes(imageURL string, data []byte) ([]byte, error) {
+	if imageURL == "" {
+		return images.ToWebP(data)
+	}
+	converted, err := downloadWebP(imageURL)
+	if err != nil {
 		return nil, err
 	}
-	return data, nil
+	convertedLinks.put(imageURL, converted)
+	return converted, nil
+}
+
+func downloadWebP(imageURL string) ([]byte, error) {
+	downloaded, err := network.DownloadBytes(imageURL)
+	if err != nil {
+		return nil, err
+	}
+	return images.ToWebP(downloaded)
 }
 
 // MapFsentry turns an fsentry error into one the user can read.
@@ -92,7 +113,7 @@ type ImageChange struct {
 // oldURL is the stored URL, "" on create.
 // A new file wins over a URL, and its stored URL is "".
 // Otherwise a URL different from oldURL is a new image.
-// A new image is downloaded and validated here.
+// A new image is downloaded and converted to WebP here.
 // On error the change keeps oldURL and the current file,
 // and the error says why the new image was not applied.
 func ResolveImage(oldURL, newURL string, newFile []byte) (ImageChange, error) {

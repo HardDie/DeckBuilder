@@ -1,6 +1,6 @@
 # Use cases
 
-Scenarios for **behavior that exists in this repository**. Copy [_TEMPLATE.md](_TEMPLATE.md) for a new file. Keep numbering stable.
+Scenarios for **behavior that exists in this repository**. Keep numbering stable. Format rules and the skeleton live in the global `~/.claude/CLAUDE.md`.
 
 **Status:** Planned · In progress · Implemented
 
@@ -19,13 +19,13 @@ Scenarios for **behavior that exists in this repository**. Copy [_TEMPLATE.md](_
 | UC-11 | Map local image paths to URLs | `internal/services/replace` | Implemented | [replace/uc-11-replace-urls.md](replace/uc-11-replace-urls.md) |
 | UC-12 | Settings and version | `internal/services/system` | Implemented | [system/uc-12-settings-version.md](system/uc-12-settings-version.md) |
 | UC-13 | Show image download progress | `internal/network` | Implemented | [catalog/uc-13-image-download-progress.md](catalog/uc-13-image-download-progress.md) |
+| UC-14 | Convert older games to WebP | `internal/services/migration` | Implemented | [system/uc-14-image-migration.md](system/uc-14-image-migration.md) |
 
 ## Layout
 
 ```text
 docs/use-cases/
 ├── INDEX.md
-├── _TEMPLATE.md
 ├── catalog/
 ├── search/
 ├── generate/

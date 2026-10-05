@@ -340,6 +340,7 @@ export namespace dto {
 	    description: string;
 	    image: string;
 	    cachedImage?: string;
+	    imageFormat: string;
 	    createdAt: string;
 	    updatedAt: string;
 	
@@ -354,9 +355,126 @@ export namespace dto {
 	        this.description = source["description"];
 	        this.image = source["image"];
 	        this.cachedImage = source["cachedImage"];
+	        this.imageFormat = source["imageFormat"];
 	        this.createdAt = source["createdAt"];
 	        this.updatedAt = source["updatedAt"];
 	    }
+	}
+	export class MigrationCheck {
+	    converted: boolean;
+	    notConverted: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new MigrationCheck(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.converted = source["converted"];
+	        this.notConverted = source["notConverted"];
+	    }
+	}
+	export class MigrationFailure {
+	    game: string;
+	    image: string;
+	    message: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new MigrationFailure(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.game = source["game"];
+	        this.image = source["image"];
+	        this.message = source["message"];
+	    }
+	}
+	export class MigrationGame {
+	    id: string;
+	    name: string;
+	    images: number;
+	    bytes: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new MigrationGame(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.images = source["images"];
+	        this.bytes = source["bytes"];
+	    }
+	}
+	export class MigrationSkipped {
+	    game: string;
+	    need: number;
+	    free: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new MigrationSkipped(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.game = source["game"];
+	        this.need = source["need"];
+	        this.free = source["free"];
+	    }
+	}
+	export class MigrationStatus {
+	    state: string;
+	    gamesDone: number;
+	    gamesTotal: number;
+	    game: string;
+	    imagesDone: number;
+	    imagesTotal: number;
+	    converted: number;
+	    failed: MigrationFailure[];
+	    skipped: MigrationSkipped[];
+	    backupDir: string;
+	    backupBytes: number;
+	    stopped: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new MigrationStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.state = source["state"];
+	        this.gamesDone = source["gamesDone"];
+	        this.gamesTotal = source["gamesTotal"];
+	        this.game = source["game"];
+	        this.imagesDone = source["imagesDone"];
+	        this.imagesTotal = source["imagesTotal"];
+	        this.converted = source["converted"];
+	        this.failed = this.convertValues(source["failed"], MigrationFailure);
+	        this.skipped = this.convertValues(source["skipped"], MigrationSkipped);
+	        this.backupDir = source["backupDir"];
+	        this.backupBytes = source["backupBytes"];
+	        this.stopped = source["stopped"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class RecursiveSearchCard {
 	    gameId: string;
@@ -553,6 +671,101 @@ export namespace game {
 
 }
 
+export namespace migration {
+	
+	export class CheckResult {
+	    data: dto.MigrationCheck;
+	
+	    static createFrom(source: any = {}) {
+	        return new CheckResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.data = this.convertValues(source["data"], dto.MigrationCheck);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class PendingResult {
+	    data: dto.MigrationGame[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PendingResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.data = this.convertValues(source["data"], dto.MigrationGame);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class StatusResult {
+	    data: dto.MigrationStatus;
+	
+	    static createFrom(source: any = {}) {
+	        return new StatusResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.data = this.convertValues(source["data"], dto.MigrationStatus);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
 export namespace network {
 	
 	export class Meta {
@@ -719,6 +932,32 @@ export namespace system {
 		    }
 		    return a;
 		}
+	}
+	export class PreviewImageRequest {
+	    image: string;
+	    imageFile: number[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PreviewImageRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.image = source["image"];
+	        this.imageFile = source["imageFile"];
+	    }
+	}
+	export class PreviewImageResult {
+	    data: number[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PreviewImageResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.data = source["data"];
+	    }
 	}
 	export class SettingsResult {
 	    data: dto.Settings;

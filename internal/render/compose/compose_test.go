@@ -1,11 +1,9 @@
 package compose_test
 
 import (
-	"bytes"
 	"errors"
 	"image"
 	"image/color"
-	"image/png"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -15,9 +13,11 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/compose"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/fake"
 	"github.com/HardDie/DeckBuilder/internal/render/progress"
+	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
 )
 
 func TestGenerateUnknownGame(t *testing.T) {
@@ -26,7 +26,7 @@ func TestGenerateUnknownGame(t *testing.T) {
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
 	w := &fake.World{GameID: "raid", GameName: "Raid"}
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("missing", compose.GenerateGameRequest{})
 	if err == nil {
 		t.Fatal("expected missing game")
@@ -61,7 +61,7 @@ func TestGenerateWritesGameFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := raidWorld()
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ func runReport(t *testing.T, w *fake.World) {
 	dir := t.TempDir()
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestGenerateRejectsOverlap(t *testing.T) {
 	cfg.SetDataPath(dir)
 	w := raidWorld()
 	gate := gateTTS{Speech: fake.Speech{World: w}, release: make(chan struct{})}
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, gate)
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, gate)
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
@@ -183,7 +183,7 @@ func TestGenerateRecoversPanic(t *testing.T) {
 	w := raidWorld()
 	tts := panicTTS{Speech: fake.Speech{World: w}, armed: &atomic.Bool{}}
 	tts.armed.Store(true)
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, tts)
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, tts)
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
@@ -206,7 +206,7 @@ func TestGenerateReleasesAfterError(t *testing.T) {
 	cfg.SetDataPath(dir)
 	w := raidWorld()
 	face := w.Collections[0].Decks[0].Cards[0].Face
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Speech{World: w})
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	// Fails before the goroutine starts.
@@ -243,8 +243,8 @@ func waitFile(t *testing.T, path string) {
 }
 
 func raidWorld() *fake.World {
-	face := solidPNG(8, 12, color.RGBA{R: 180, A: 255})
-	back := solidPNG(8, 12, color.RGBA{B: 180, A: 255})
+	face := solidWebP(8, 12, color.RGBA{R: 180, A: 255})
+	back := solidWebP(8, 12, color.RGBA{B: 180, A: 255})
 	cfg := entitiesSettings.Default()
 	return &fake.World{
 		GameID:   "raid",
@@ -260,18 +260,20 @@ func raidWorld() *fake.World {
 	}
 }
 
-func solidPNG(w, h int, c color.RGBA) []byte {
-	img := image.NewRGBA(image.Rect(0, 0, w, h))
+// solidWebP is a one-color image, stored as the app stores images (WebP, ADR 027).
+// Lossless, so it decodes to exactly c.
+func solidWebP(w, h int, c color.RGBA) []byte {
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			img.SetRGBA(x, y, c)
+			img.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
 		}
 	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
+	data, err := webp.EncodeLossless(img)
+	if err != nil {
 		panic(err)
 	}
-	return buf.Bytes()
+	return data
 }
 
 func waitDone(t *testing.T) {
@@ -294,4 +296,35 @@ func waitFinished(t *testing.T) string {
 	}
 	t.Fatal("timed out waiting for generate")
 	return ""
+}
+
+// A game whose images are not WebP yet does not render; the message names them.
+func TestGenerateNeedsWebP(t *testing.T) {
+	w := twoDecks()
+	w.NotWebP = []servicesMigration.NotConverted{
+		{Collection: "base", Deck: "crew", CardID: 2, Place: "base/crew/cards/2"},
+		{Collection: "base", Deck: "bandits", Place: "base/bandits/image"},
+		{Place: "image"},
+		{Collection: "base", Place: "base/image"},
+		{Collection: "base", Deck: "crew", CardID: 99, Place: "base/crew/cards/99"},
+		{Collection: "base", Deck: "crew", CardID: 3, Place: "base/crew/cards/3"},
+		{Collection: "base", Deck: "crew", CardID: 4, Place: "base/crew/cards/4"},
+	}
+	cfg := config.Get("")
+	cfg.SetDataPath(t.TempDir())
+	progress.Reset()
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
+	if !errors.Is(err, apperr.ErrImagesNotConverted) {
+		t.Fatalf("got %v, want ErrImagesNotConverted", err)
+	}
+	want := `Render needs every image converted to WebP. Not converted: card "Ada" in deck "Crew"; ` +
+		`back of deck "Bandits"; the game image; image of collection "base"; card "99" in deck "Crew"; ` +
+		`and 2 more. Convert them first (the Render button offers it), or replace those images.`
+	if got := apperr.Message(err); got != want {
+		t.Fatalf("message\n got %s\nwant %s", got, want)
+	}
+	if st := progress.Get(); st.Status != progress.Empty {
+		t.Fatalf("a render started: %+v", st)
+	}
 }

@@ -16,11 +16,13 @@ import (
 	repositoriesCore "github.com/HardDie/DeckBuilder/internal/repositories/core"
 	repositoriesDeck "github.com/HardDie/DeckBuilder/internal/repositories/deck"
 	repositoriesGame "github.com/HardDie/DeckBuilder/internal/repositories/game"
+	repositoriesGameImages "github.com/HardDie/DeckBuilder/internal/repositories/gameimages"
 	repositoriesSettings "github.com/HardDie/DeckBuilder/internal/repositories/settings"
 	servicesCard "github.com/HardDie/DeckBuilder/internal/services/card"
 	servicesCollection "github.com/HardDie/DeckBuilder/internal/services/collection"
 	servicesDeck "github.com/HardDie/DeckBuilder/internal/services/deck"
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
+	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
 	servicesReplace "github.com/HardDie/DeckBuilder/internal/services/replace"
 	servicesSearch "github.com/HardDie/DeckBuilder/internal/services/search"
 	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
@@ -39,6 +41,7 @@ type services struct {
 	search     servicesSearch.Search
 	generator  compose.Generator
 	replace    servicesReplace.Replace
+	migration  servicesMigration.Migration
 }
 
 func wire(version string) *services {
@@ -94,7 +97,9 @@ func wire(version string) *services {
 	serviceCard := servicesCard.New(cfg, repositoryCard)
 
 	serviceTTS := servicesTTS.New()
-	serviceGenerator := compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceSystem, serviceTTS)
+	// Converts games made by older versions to WebP (ADR 027); the window starts it.
+	serviceMigration := servicesMigration.New(cfg, repositoryGame, repositoriesGameImages.New(cfg, db))
+	serviceGenerator := compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceSystem, serviceMigration, serviceTTS)
 	serviceReplace := servicesReplace.New(serviceTTS)
 	serviceSearch := servicesSearch.New(serviceGame, serviceCollection, serviceDeck, serviceCard)
 
@@ -109,5 +114,6 @@ func wire(version string) *services {
 		search:     serviceSearch,
 		generator:  serviceGenerator,
 		replace:    serviceReplace,
+		migration:  serviceMigration,
 	}
 }

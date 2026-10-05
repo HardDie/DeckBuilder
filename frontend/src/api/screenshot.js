@@ -9,6 +9,7 @@ const games = [
     name: 'Four Souls',
     description: '',
     cachedImage: asset('game-cover.png'),
+    imageFormat: 'webp',
   },
 ]
 
@@ -161,7 +162,16 @@ export default {
     updateSettings: idle,
     checkStatus: () => Promise.resolve({ data: { status: 'empty', progress: 0 } }),
     getVersion: () => Promise.resolve({ data: 'dev' }),
+    previewImage: () => Promise.resolve(''),
   },
   search: { list: idle },
+  // No game to convert, so the conversion overlay never covers a screenshot.
+  migration: {
+    pending: () => Promise.resolve({ data: [] }),
+    start: idle,
+    stop: idle,
+    check: () => Promise.resolve({ data: { converted: true, notConverted: 0 } }),
+    status: () => Promise.resolve({ data: { state: 'idle', failed: [], skipped: [] } }),
+  },
   replace: { prepare: idle, replace: idle },
 }

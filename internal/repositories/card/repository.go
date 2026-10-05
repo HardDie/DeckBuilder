@@ -86,14 +86,14 @@ func (r *card) Update(gameID, collectionID, deckID string, cardID int64, req Upd
 		}
 	}
 
-	if change.Data != nil || change.Clear {
+	if change.Clear {
 		err = r.imageDelete(gameID, collectionID, deckID, newCard.ID)
 		if err != nil && !errors.Is(err, apperr.ErrCardImageNotFound) {
 			return nil, err
 		}
 	}
 	if change.Data != nil {
-		if err = r.imageCreate(gameID, collectionID, deckID, newCard.ID, change.Data); err != nil {
+		if err = r.imageWrite(gameID, collectionID, deckID, newCard.ID, change.Data); err != nil {
 			imageErr = err
 		}
 	}
@@ -253,6 +253,23 @@ func (r *card) delete(gameID, collectionID, deckID string, cardID int64) error {
 		})
 	}
 
+	return nil
+}
+
+// imageWrite replaces the card image atomically (fsentry UpdateBinary), or creates
+// it when there is none: a crash leaves the old image or the new one, never neither.
+func (r *card) imageWrite(gameID, collectionID, deckID string, cardID int64, data []byte) error {
+	card, err := r.get(gameID, collectionID, deckID, cardID)
+	if err != nil {
+		return err
+	}
+	err = r.db.UpdateBinary(fmt.Sprintf("%d", card.ID), data, r.gamesPath, gameID, collectionID, deckID, "cards")
+	if errors.Is(err, fsentry.ErrNotExist) {
+		return r.imageCreate(gameID, collectionID, deckID, cardID, data)
+	}
+	if err != nil {
+		return repositories.MapFsentry(err, repositories.FsentrySentinels{})
+	}
 	return nil
 }
 

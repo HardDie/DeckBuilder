@@ -19,9 +19,12 @@ const (
 )
 
 // FolderModel is the sidecar data of a game, collection, or deck folder.
+// ImageFormat is set on games only (ADR 027): "webp" once every image in the
+// game is WebP. Collections and decks never write it.
 type FolderModel struct {
 	Description fsentry.QuotedString `json:"description"`
 	Image       fsentry.QuotedString `json:"image"`
+	ImageFormat string               `json:"image_format,omitempty"`
 }
 
 // FolderInfo is one stored game, collection, or deck.
@@ -136,24 +139,43 @@ func (f *Folder) Update(parent []string, id string, req FolderWrite) (Saved, err
 	if old.Data.Description.String() != req.Description ||
 		old.Data.Image.String() != change.URL ||
 		change.Data != nil {
-		info, err = f.update(parent, req.Name, req.Description, change.URL)
+		// Start from the stored data, so fields an edit does not touch (ImageFormat) stay.
+		data := old.Data
+		data.Description = fsentry.QuotedString(req.Description)
+		data.Image = fsentry.QuotedString(change.URL)
+		info, err = f.update(parent, req.Name, data)
 		if err != nil {
 			return Saved{}, err
 		}
 	}
 
-	if change.Data != nil || change.Clear {
+	if change.Clear {
 		err = f.imageDelete(parent, info.ID)
 		if err != nil && !errors.Is(err, f.errs.ImageNotExist) {
 			return Saved{}, err
 		}
 	}
 	if change.Data != nil {
-		if err = f.imageCreate(parent, info.ID, change.Data); err != nil {
+		if err = f.imageWrite(parent, info.ID, change.Data); err != nil {
 			imageErr = err
 		}
 	}
 	return Saved{Info: info, ImageError: imageErr}, nil
+}
+
+// SetImageFormat stores the image format marker of a game (ADR 027).
+// "" removes it. The rest of the folder data is kept.
+func (f *Folder) SetImageFormat(parent []string, id, format string) (FolderInfo, error) {
+	old, err := f.Get(parent, id)
+	if err != nil {
+		return FolderInfo{}, err
+	}
+	if old.Data.ImageFormat == format {
+		return old, nil
+	}
+	data := old.Data
+	data.ImageFormat = format
+	return f.update(parent, old.Name, data)
 }
 
 // Delete removes the folder and everything under it.
@@ -196,11 +218,8 @@ func (f *Folder) move(parent []string, oldName, newName string) (FolderInfo, err
 	return info, nil
 }
 
-func (f *Folder) update(parent []string, name, description, image string) (FolderInfo, error) {
-	info, err := f.db.UpdateFolder(name, FolderModel{
-		Description: fsentry.QuotedString(description),
-		Image:       fsentry.QuotedString(image),
-	}, f.path(parent)...)
+func (f *Folder) update(parent []string, name string, data FolderModel) (FolderInfo, error) {
+	info, err := f.db.UpdateFolder(name, data, f.path(parent)...)
 	if err != nil {
 		return FolderInfo{}, MapFsentry(err, FsentrySentinels{NotExist: f.errs.NotExist})
 	}
@@ -215,6 +234,23 @@ func (f *Folder) imageCreate(parent []string, id string, data []byte) error {
 	err = f.db.CreateBinary(imageName, data, f.path(parent, info.ID)...)
 	if err != nil {
 		return MapFsentry(err, FsentrySentinels{Exist: f.errs.ImageExist})
+	}
+	return nil
+}
+
+// imageWrite replaces the image atomically (fsentry UpdateBinary), or creates it
+// when there is none: a crash leaves the old image or the new one, never neither.
+func (f *Folder) imageWrite(parent []string, id string, data []byte) error {
+	info, err := f.Get(parent, id)
+	if err != nil {
+		return err
+	}
+	err = f.db.UpdateBinary(imageName, data, f.path(parent, info.ID)...)
+	if errors.Is(err, fsentry.ErrNotExist) {
+		return f.imageCreate(parent, info.ID, data)
+	}
+	if err != nil {
+		return MapFsentry(err, FsentrySentinels{})
 	}
 	return nil
 }

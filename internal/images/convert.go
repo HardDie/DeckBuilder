@@ -28,6 +28,8 @@ const (
 // ToWebP converts an image in any accepted format (PNG, JPEG, GIF, WebP, BMP, TIFF)
 // to the stored format, WebP (ADR 027): lossy at quality 95, or lossless when
 // lossy would keep less than 40 dB.
+// A WebP is already the stored format: it is checked and returned unchanged,
+// so no image is ever encoded twice (a copied stored image stays byte for byte).
 // A JPEG is turned upright by its EXIF orientation. GIF uses its first frame.
 // The result is decoded again and compared with the source before it is returned.
 func ToWebP(input []byte) ([]byte, error) {
@@ -48,6 +50,9 @@ func ToWebP(input []byte) ([]byte, error) {
 	src, err := decodeAny(input, format)
 	if err != nil {
 		return nil, damaged(err)
+	}
+	if format == "webp" {
+		return input, nil
 	}
 	if format == "jpeg" {
 		src = orient(src, jpegOrientation(input))

@@ -2,23 +2,16 @@
 package layout
 
 import (
-	"bytes"
 	"encoding/binary"
 	"fmt"
-	"image"
-	_ "image/gif" // headerSize reads the header of every accepted format (ADR 027)
-	_ "image/jpeg"
-	_ "image/png"
 	"math"
 	"path/filepath"
 
 	"github.com/cespare/xxhash/v2"
-	_ "golang.org/x/image/bmp"
-	_ "golang.org/x/image/tiff"
-	_ "golang.org/x/image/webp"
 
 	"github.com/HardDie/DeckBuilder/internal/config"
 	"github.com/HardDie/DeckBuilder/internal/fs"
+	"github.com/HardDie/DeckBuilder/internal/images/webp"
 )
 
 // Deck is one deck's raw image bytes, in card order.
@@ -55,16 +48,23 @@ type Page struct {
 	Shadow    bool
 }
 
-// File is a raw back PNG. The bytes are the catalog file, unchanged.
+// File is a deck back for BackURL. Body is the stored WebP; compose writes it as
+// PNG, since Tabletop Simulator does not read WebP.
 type File struct {
-	Path string
-	Body []byte
+	DeckID string
+	Path   string
+	Body   []byte
 }
 
 // sheetVersion is part of every page hash.
 // Bump it when sheet drawing changes pixels (resize, paint, shadow, encoder, quality),
 // so a page drawn by an older build is not reused.
-const sheetVersion = 1
+// 2: faces decode from WebP with libwebp (ADR 027).
+const sheetVersion = 2
+
+// backVersion is part of every back file's hash, like sheetVersion for sheets.
+// 1: the back file is a PNG encoded from the stored WebP; before, it was the raw stored bytes.
+const backVersion = 1
 
 // Pages splits each deck into sheets of at most 69 faces.
 // The cell comes from the first face. Later pages keep that cell.
@@ -82,7 +82,7 @@ func Pages(dir string, decks []Deck, scale int, shadow bool) ([]Page, []File, er
 			return nil, nil, &ImageError{DeckID: deck.ID, Err: err}
 		}
 		backPath := backName(dir, deck.ID, deck.Back)
-		backs = append(backs, File{Path: backPath, Body: deck.Back})
+		backs = append(backs, File{DeckID: deck.ID, Path: backPath, Body: deck.Back})
 
 		index := 1
 		var faces [][]byte
@@ -119,9 +119,14 @@ func Pages(dir string, decks []Deck, scale int, shadow bool) ([]Page, []File, er
 	return pages, backs, nil
 }
 
-// backName is backside_<deck>_<hash>.png. The file is the original bytes.
+// backName is backside_<deck>_<hash>.png. The hash covers backVersion and the stored bytes.
 func backName(dir, title string, raw []byte) string {
-	name := fmt.Sprintf("backside_%s_%016x.png", title, xxhash.Sum64(raw))
+	h := xxhash.New()
+	var version [8]byte
+	binary.LittleEndian.PutUint64(version[:], backVersion)
+	_, _ = h.Write(version[:])
+	_, _ = h.Write(raw)
+	name := fmt.Sprintf("backside_%s_%016x.png", title, h.Sum64())
 	return fs.PathToAbsolutePath(filepath.Join(dir, name))
 }
 
@@ -219,11 +224,7 @@ func grid(n int) (cols, rows int) {
 }
 
 // headerSize reads the width and height from the image header only.
-// It knows every format the app accepts: PNG, JPEG, GIF, WebP, BMP, and TIFF.
+// Every stored image is WebP (ADR 027); anything else is an error.
 func headerSize(raw []byte) (int, int, error) {
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(raw))
-	if err != nil {
-		return 0, 0, err
-	}
-	return cfg.Width, cfg.Height, nil
+	return webp.Size(raw)
 }

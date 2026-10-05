@@ -40,7 +40,7 @@ The back comes from the deck in the first card's collection. A missing back or f
 
 | Field | Contents |
 |---|---|
-| `Sheets` | One per page: original face bytes in order, original back bytes, `CellW`, `CellH`, `Shadow`, and the JPEG path. Everything `sheet/write.Draw` needs. |
+| `Sheets` | One per page: stored WebP face bytes in order, stored WebP back bytes, `CellW`, `CellH`, `Shadow`, and the JPEG path. Everything `sheet/write.Draw` needs. |
 | `Backs` | One per deck: path and the original back bytes. |
 | `JSONPath` | `<dir>/<gameID>.json`. |
 | `Root` | The Saved Object file: `{"ObjectStates": [game bag]}`. |
@@ -61,7 +61,7 @@ The back comes from the deck in the first card's collection. A missing back or f
 
 ## `layout`: pages, cells, and names
 
-`Pages(dir, decks, scale, shadow)` measures. It reads only the width and height from the image header (`image.DecodeConfig`), for every accepted format: PNG, JPEG, GIF, WebP, BMP, and TIFF. A first face whose header cannot be read returns `*layout.ImageError` with the deck id; `Prepare` turns it into `UnreadableImage(deckName)`: "an image in deck … could not be read".
+`Pages(dir, decks, scale, shadow)` measures. It reads only the width and height from the header of the stored WebP (`webp.Size`); every stored image is WebP (ADR 027). A first face whose header cannot be read returns `*layout.ImageError` with the deck id; `Prepare` turns it into `UnreadableImage(deckName)`: "an image in deck … could not be read".
 
 **Splitting.** Faces fill a page in card order until 69 (`config.MaxCount`); the next face starts a new page. Page numbers start at 1 for each deck. The 70th cell of a full 10×7 page holds the back.
 
@@ -79,7 +79,7 @@ The back comes from the deck in the first card's collection. A missing back or f
 | File | Name |
 |---|---|
 | Sheet | `<deck>_<page>_<hash>.jpg` |
-| Back | `backside_<deck>_<hash>.png` (hash of the back bytes) |
+| Back | `backside_<deck>_<hash>.png` (hash of `backVersion` and the stored back bytes); written as PNG |
 
 The sheet hash is xxHash64 over, in order: `sheetVersion`, cell width, cell height, columns, rows, shadow flag, face count, the back bytes, then each face's bytes. Every image is prefixed with its length. So the name changes exactly when the page would look different, and a swapped card order gives a new name. Card text is not drawn and not hashed.
 

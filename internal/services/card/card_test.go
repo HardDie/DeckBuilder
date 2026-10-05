@@ -1,6 +1,7 @@
 package card
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -426,13 +427,11 @@ func (tt *cardTest) testImage(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err := tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err := tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "png" {
-		t.Fatal("Image type error! [got]", imgType, "[want] png")
-	}
+	assertStoredWebP(t, stored, imgType, pngBody)
 
 	// Update card
 	_, err = tt.serviceCard.Update(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID, UpdateRequest{
@@ -444,13 +443,11 @@ func (tt *cardTest) testImage(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "jpeg" {
-		t.Fatal("Image type error! [got]", imgType, "[want] jpeg")
-	}
+	assertStoredWebP(t, stored, imgType, jpegBody)
 
 	// Update card
 	_, err = tt.serviceCard.Update(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID, UpdateRequest{
@@ -512,13 +509,11 @@ func (tt *cardTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err := tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err := tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "png" {
-		t.Fatal("Image type error! [got]", imgType, "[want] png")
-	}
+	assertStoredWebP(t, stored, imgType, pngImage)
 
 	// Update card
 	_, err = tt.serviceCard.Update(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID, UpdateRequest{
@@ -530,13 +525,11 @@ func (tt *cardTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "jpeg" {
-		t.Fatal("Image type error! [got]", imgType, "[want] jpeg")
-	}
+	assertStoredWebP(t, stored, imgType, jpegImage)
 
 	// Update card
 	_, err = tt.serviceCard.Update(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID, UpdateRequest{
@@ -548,13 +541,11 @@ func (tt *cardTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "gif" {
-		t.Fatal("Image type error! [got]", imgType, "[want] gif")
-	}
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Update card
 	_, err = tt.serviceCard.Update(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID, UpdateRequest{
@@ -565,13 +556,11 @@ func (tt *cardTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image type
-	_, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "gif" {
-		t.Fatal("Image type error! [got]", imgType, "[want] gif")
-	}
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Update card
 	// A bad URL is not applied: the save succeeds and the old image stays
@@ -590,13 +579,11 @@ func (tt *cardTest) testImageBin(t *testing.T) {
 	}
 
 	// Check image is kept
-	_, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
+	stored, imgType, err = tt.serviceCard.GetImage(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if imgType != "gif" {
-		t.Fatal("Image type error! [got]", imgType, "[want] gif")
-	}
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Delete card
 	err = tt.serviceCard.Delete(tt.gameID, tt.collectionID, tt.deckID+"_image", card.ID)
@@ -1013,4 +1000,17 @@ func FuzzCard(f *testing.F) {
 			t.Fatal(err)
 		}
 	})
+}
+
+// assertStoredWebP checks that an uploaded image was stored as the WebP of source (ADR 027).
+// Equal bytes show it is that image, not only its format.
+func assertStoredWebP(t *testing.T, stored []byte, imgType string, source []byte) {
+	t.Helper()
+	want, err := images.ToWebP(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if imgType != "webp" || !bytes.Equal(stored, want) {
+		t.Fatalf("stored %s, %d bytes; want the WebP of the source, %d bytes", imgType, len(stored), len(want))
+	}
 }

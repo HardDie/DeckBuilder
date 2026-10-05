@@ -48,7 +48,7 @@ Decisions behind this: [ADR 018](../../../docs/architecture/018-generation-progr
 `wire` builds the runner once and stores it as `compose.Generator`:
 
 ```go
-compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceSystem, serviceTTS)
+compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceSystem, serviceMigration, serviceTTS)
 ```
 
 | `New` argument | Used for |

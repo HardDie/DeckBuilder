@@ -26,6 +26,18 @@ type VersionResult struct {
 	Data string `json:"data"`
 }
 
+// PreviewImageRequest is the image the dialog will save: a link, or a file sent
+// from JS as a base64 string. A link is downloaded; a save keeps the link.
+type PreviewImageRequest struct {
+	Image     string `json:"image"`
+	ImageFile []byte `json:"imageFile"`
+}
+
+// PreviewImageResult is the WebP a save would store, base64 in JSON.
+type PreviewImageResult struct {
+	Data []byte `json:"data"`
+}
+
 type UpdateSettingsRequest struct {
 	Lang             string  `json:"lang"`
 	EnableBackShadow bool    `json:"enable_back_shadow"`
@@ -61,6 +73,16 @@ func (s *System) UpdateSettings(req UpdateSettingsRequest) (*SettingsResult, err
 		return nil, err
 	}
 	return &SettingsResult{Data: settingsDTO(*setting)}, nil
+}
+
+// PreviewImage returns the WebP a save would store (ADR 027).
+// The dialog shows it; an error means the image cannot be saved.
+func (s *System) PreviewImage(req PreviewImageRequest) (*PreviewImageResult, error) {
+	data, err := s.svc.PreviewImage(req.Image, req.ImageFile)
+	if err != nil {
+		return nil, err
+	}
+	return &PreviewImageResult{Data: data}, nil
 }
 
 func (s *System) Status() *StatusResult {

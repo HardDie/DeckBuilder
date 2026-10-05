@@ -14,6 +14,10 @@ export function GetVersion() {
   return window['go']['system']['System']['GetVersion']();
 }
 
+export function PreviewImage(arg1) {
+  return window['go']['system']['System']['PreviewImage'](arg1);
+}
+
 export function Status() {
   return window['go']['system']['System']['Status']();
 }

@@ -23,3 +23,4 @@
 ## Postconditions
 
 * Variables are catalog data for TTS Lua, not HTTP query parameters. They must round-trip on GET after PATCH.
+* A new image is stored as WebP, whatever format was uploaded or linked: PNG, JPEG, GIF, WebP, BMP, or TIFF ([ADR 027](../../architecture/027-webp-image-storage.md)). The dialog previews the converted image, for a file or a link; a file that cannot be converted is dropped before save, and a link is still saved as the link. A WebP is stored as it is, so no image is encoded twice.

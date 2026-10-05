@@ -1,6 +1,7 @@
 package game
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -316,9 +317,9 @@ func (tt *gameTest) testImage(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Check image type
-	_, imgType, err := tt.serviceGame.GetImage(gameID)
+	stored, imgType, err := tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, imgType, "png")
+	assertStoredWebP(t, stored, imgType, pngBody)
 
 	// Update game
 	_, err = tt.serviceGame.Update(gameID, UpdateRequest{
@@ -328,9 +329,9 @@ func (tt *gameTest) testImage(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Check image type
-	_, imgType, err = tt.serviceGame.GetImage(gameID)
+	stored, imgType, err = tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, imgType, "jpeg")
+	assertStoredWebP(t, stored, imgType, jpegBody)
 
 	// Update game
 	_, err = tt.serviceGame.Update(gameID, UpdateRequest{
@@ -371,9 +372,9 @@ func (tt *gameTest) testImageBin(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Check image type
-	_, imgType, err := tt.serviceGame.GetImage(gameID)
+	stored, imgType, err := tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, imgType, "png")
+	assertStoredWebP(t, stored, imgType, pngImage)
 
 	// Update game
 	_, err = tt.serviceGame.Update(gameID, UpdateRequest{
@@ -383,9 +384,9 @@ func (tt *gameTest) testImageBin(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Check image type
-	_, imgType, err = tt.serviceGame.GetImage(gameID)
+	stored, imgType, err = tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, imgType, "jpeg")
+	assertStoredWebP(t, stored, imgType, jpegImage)
 
 	// Update game
 	_, err = tt.serviceGame.Update(gameID, UpdateRequest{
@@ -395,9 +396,9 @@ func (tt *gameTest) testImageBin(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Check image type
-	_, imgType, err = tt.serviceGame.GetImage(gameID)
+	stored, imgType, err = tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, imgType, "gif")
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Update game
 	_, err = tt.serviceGame.Update(gameID, UpdateRequest{
@@ -406,12 +407,12 @@ func (tt *gameTest) testImageBin(t *testing.T) {
 	assert.NoError(t, err)
 
 	// Check image type
-	_, imgType, err = tt.serviceGame.GetImage(gameID)
+	stored, imgType, err = tt.serviceGame.GetImage(gameID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assert.NoError(t, err)
-	assert.Equal(t, imgType, "gif")
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// A bad URL is not applied: the save succeeds and the old image stays
 	updated, err := tt.serviceGame.Update(gameID, UpdateRequest{
@@ -423,9 +424,9 @@ func (tt *gameTest) testImageBin(t *testing.T) {
 	assert.Equal(t, "", updated.Image)
 
 	// Check image is kept
-	_, imgType, err = tt.serviceGame.GetImage(gameID)
+	stored, imgType, err = tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, "gif", imgType)
+	assertStoredWebP(t, stored, imgType, gifImage)
 
 	// Delete game
 	err = tt.serviceGame.Delete(gameID)
@@ -478,9 +479,9 @@ func (tt *gameTest) testImageFailure(t *testing.T) {
 	assert.ErrorIs(t, item.ImageError, apperr.ErrDownloadFailed)
 	assert.Equal(t, "changed", item.Description)
 	assert.Equal(t, okURL, item.Image)
-	_, imgType, err := tt.serviceGame.GetImage(gameID)
+	stored, imgType, err := tt.serviceGame.GetImage(gameID)
 	assert.NoError(t, err)
-	assert.Equal(t, "png", imgType)
+	assertStoredWebP(t, stored, imgType, pngImage)
 
 	// Delete game
 	err = tt.serviceGame.Delete(gameID)
@@ -688,4 +689,17 @@ func FuzzGame(f *testing.F) {
 			t.Fatal(err)
 		}
 	})
+}
+
+// assertStoredWebP checks that an uploaded image was stored as the WebP of source (ADR 027).
+// Equal bytes show it is that image, not only its format.
+func assertStoredWebP(t *testing.T, stored []byte, imgType string, source []byte) {
+	t.Helper()
+	want, err := images.ToWebP(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if imgType != "webp" || !bytes.Equal(stored, want) {
+		t.Fatalf("stored %s, %d bytes; want the WebP of the source, %d bytes", imgType, len(stored), len(want))
+	}
 }
