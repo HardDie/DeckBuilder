@@ -159,8 +159,16 @@ func TestGameExportImport(t *testing.T) {
 		}
 
 		dst := initGame(t)
-		got, err := dst.Import(data, "")
+		var last ImportProgress
+		calls := 0
+		got, err := dst.Import(bytes.NewReader(data), "", func(p ImportProgress) {
+			last = p
+			calls++
+		})
 		require.NoError(t, err)
+		// .info.json and the image; progress starts at 0 and ends at the totals.
+		assert.Equal(t, ImportProgress{Files: 2, FilesTotal: 2, Bytes: last.BytesTotal, BytesTotal: last.BytesTotal}, last)
+		assert.Equal(t, 3, calls)
 		assert.Equal(t, created.ID, got.ID)
 		assert.Equal(t, created.Name, got.Name)
 		assert.Equal(t, created.Description, got.Description)
@@ -179,7 +187,7 @@ func TestGameExportImport(t *testing.T) {
 		data, err := g.Export(created.ID)
 		require.NoError(t, err)
 
-		got, err := g.Import(data, "Other Title")
+		got, err := g.Import(bytes.NewReader(data), "Other Title", nil)
 		require.NoError(t, err)
 		assert.Equal(t, "other_title", got.ID)
 		assert.Equal(t, "Other Title", got.Name)
@@ -201,7 +209,7 @@ func TestGameExportImport(t *testing.T) {
 		_, err = g.Update(created.ID, UpdateRequest{Name: created.Name, Description: "edited"})
 		require.NoError(t, err)
 
-		_, err = g.Import(data, "")
+		_, err = g.Import(bytes.NewReader(data), "", nil)
 		assert.ErrorIs(t, err, apperr.ErrGameExists)
 		kept, err := g.GetByID(created.ID)
 		require.NoError(t, err)
@@ -210,7 +218,7 @@ func TestGameExportImport(t *testing.T) {
 
 	t.Run("bad_archive", func(t *testing.T) {
 		g := initGame(t)
-		_, err := g.Import([]byte("not a zip"), "")
+		_, err := g.Import(bytes.NewReader([]byte("not a zip")), "", nil)
 		assert.ErrorIs(t, err, apperr.ErrBadArchive)
 	})
 
@@ -220,7 +228,7 @@ func TestGameExportImport(t *testing.T) {
 		require.NoError(t, err)
 		data, err := g.Export(created.ID)
 		require.NoError(t, err)
-		_, err = g.Import(data, "---")
+		_, err = g.Import(bytes.NewReader(data), "---", nil)
 		assert.ErrorIs(t, err, apperr.ErrBadName)
 	})
 
@@ -316,7 +324,7 @@ func TestGameImportKeepsImageFormat(t *testing.T) {
 			require.NoError(t, err)
 
 			dst := initGame(t)
-			got, err := dst.Import(data, tt.rename)
+			got, err := dst.Import(bytes.NewReader(data), tt.rename, nil)
 			require.NoError(t, err)
 			assert.Equal(t, tt.format, got.ImageFormat)
 			stored, err := dst.GetByID(got.ID)

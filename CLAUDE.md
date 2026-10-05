@@ -144,6 +144,8 @@ Must have:
    2. Output dir: `DeckBuilderData/result/<gameID>`.
 6. Export and import a game as a zip.
    1. Import keeps `image_format` as it is; an archive without it is converted ([ADR 027](docs/architecture/027-webp-image-storage.md)).
+   2. Import shows a progress dialog (`ImportOverlay`, UC-15).
+      1. It polls `Game.ImportStatus`; fsentry reports each file written.
 7. Duplicate a game.
 8. Recursive search across the tree.
 9. Replace local `file://` image paths in generated JSON with hosted URLs.
@@ -237,6 +239,10 @@ UI calls:
 7. Files go to bindings as `[]byte`, sent from JS as a base64 string.
    1. Use `fileToBase64` in `frontend/src/api/wails.js`.
    2. Never a JSON array of numbers: about 10x slower and 3x larger.
+   3. A game archive goes as a path, never bytes; Go reads it from disk.
+      1. The webview drops a message of about a gigabyte: the call never reaches Go.
+      2. `Game.ChooseImportFile` opens the native dialog; a drop gives the path (`OnFileDrop`).
+      3. `main.go` turns on `DragAndDrop.EnableFileDrop`; other drops still reach the page.
 
 Layers:
 1. Imports go `main/bindings/servers` → `services` → `repositories` → fsentry.
@@ -426,6 +432,10 @@ File formats:
       1. `wire.go` applies it at startup, after the settings are read.
       2. Saving the setting applies it at once (`logger.SetLevel`).
       3. `app started` is written before that, so no level hides it.
+   8. fsentry logs through `slog.Default()` (`wire.go`).
+      1. Failures carry `path` and `err`.
+      2. At `debug`, each import step is a line (`import folder: …`), one per file.
+      3. The game service adds `game import started` / `finished` / `failed` at Info and Warn.
 8. A game's `.info.json` data has `image_format: "webp"` once all its images are WebP.
    1. New games get it at once; see [ADR 027](docs/architecture/027-webp-image-storage.md).
    2. Collections and decks never carry it.

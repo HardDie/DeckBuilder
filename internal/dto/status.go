@@ -15,3 +15,14 @@ type DownloadStatus struct {
 	Total   int64   `json:"total"`
 	Percent float32 `json:"percent"`
 }
+
+// ImportStatus is the game import the window shows while it runs.
+// FilesTotal is 0 until the archive is checked; Percent is 0 then.
+type ImportStatus struct {
+	Active     bool    `json:"active"`
+	Files      int     `json:"files"`
+	FilesTotal int     `json:"filesTotal"`
+	Bytes      int64   `json:"bytes"`
+	BytesTotal int64   `json:"bytesTotal"`
+	Percent    float32 `json:"percent"`
+}

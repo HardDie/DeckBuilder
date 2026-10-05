@@ -10,6 +10,8 @@ export const useItemsStore = defineStore('items', () => {
   const itemsMeta = ref({})
   const isItemsLoading = ref(false)
   const isApiPending = ref(false)
+  // isImportPending shows the import progress dialog (ImportOverlay) instead of the spinner.
+  const isImportPending = ref(false)
 
   function fetchItems(requestData) {
     isItemsLoading.value = true
@@ -103,12 +105,12 @@ export const useItemsStore = defineStore('items', () => {
   }
 
   function fetchImportGame(requestData) {
-    isApiPending.value = true
+    isImportPending.value = true
     return api.games
       .import(requestData)
       .then(response => addItem(response.data))
       .finally(() => {
-        isApiPending.value = false
+        isImportPending.value = false
       })
   }
 
@@ -147,5 +149,6 @@ export const useItemsStore = defineStore('items', () => {
     fetchDuplicateGame,
     fetchGenerateGame,
     isApiPending,
+    isImportPending,
   }
 })

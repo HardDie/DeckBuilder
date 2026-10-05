@@ -1,10 +1,14 @@
 package game
 
 import (
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
+	"time"
 
+	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
 	"github.com/HardDie/DeckBuilder/internal/fs"
@@ -15,6 +19,10 @@ import (
 type game struct {
 	cfg            *config.Config
 	repositoryGame repositoriesGame.Game
+
+	// The window imports one game at a time, so one reading is enough.
+	importMu     sync.Mutex
+	importStatus ImportStatus
 }
 
 func New(cfg *config.Config, repositoryGame repositoriesGame.Game) Game {
@@ -89,8 +97,67 @@ func (s *game) Duplicate(gameID string, req DuplicateRequest) (*entitiesGame.Gam
 func (s *game) Export(gameID string) ([]byte, error) {
 	return s.repositoryGame.Export(gameID)
 }
-func (s *game) Import(data []byte, name string) (*entitiesGame.Game, error) {
-	return s.repositoryGame.Import(data, name)
+func (s *game) Import(path, name string) (*entitiesGame.Game, error) {
+	s.setImportStatus(ImportStatus{Active: true})
+	defer s.setImportStatus(ImportStatus{})
+	start := time.Now()
+	f, size, err := openArchive(path)
+	if err != nil {
+		slog.Warn("game import failed", "path", path, "err", err)
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	slog.Info("game import started", "path", path, "name", name, "zip_bytes", size)
+	// A SectionReader has ReadAt and Size, so fsentry reads the zip in place:
+	// a game archive can be over a gigabyte.
+	item, err := s.repositoryGame.Import(io.NewSectionReader(f, 0, size), name, func(p repositoriesGame.ImportProgress) {
+		s.setImportStatus(ImportStatus{
+			Active:     true,
+			Files:      p.Files,
+			FilesTotal: p.FilesTotal,
+			Bytes:      p.Bytes,
+			BytesTotal: p.BytesTotal,
+		})
+	})
+	if err != nil {
+		// The window shows the error; fsentry's Debug lines name the step.
+		slog.Warn("game import failed", "path", path, "name", name, "err", err, "duration_ms", time.Since(start).Milliseconds())
+		return nil, err
+	}
+	st := s.ImportStatus()
+	slog.Info("game import finished", "game", item.ID, "files", st.Files, "bytes", st.Bytes,
+		"duration_ms", time.Since(start).Milliseconds())
+	return item, nil
+}
+
+// openArchive opens the zip the user chose. A path that is not a readable
+// file is a bad archive, with a message that says so.
+func openArchive(path string) (*os.File, int64, error) {
+	if path == "" {
+		return nil, 0, apperr.With(apperr.ErrBadArchive, "choose a game archive (.zip) to import")
+	}
+	f, err := os.Open(path) //nolint:gosec // the user picked this file
+	if err != nil {
+		return nil, 0, apperr.With(apperr.ErrBadArchive, "the archive cannot be opened")
+	}
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		_ = f.Close()
+		return nil, 0, apperr.With(apperr.ErrBadArchive, "the archive is not a file")
+	}
+	return f, info.Size(), nil
+}
+
+func (s *game) ImportStatus() ImportStatus {
+	s.importMu.Lock()
+	defer s.importMu.Unlock()
+	return s.importStatus
+}
+
+func (s *game) setImportStatus(status ImportStatus) {
+	s.importMu.Lock()
+	defer s.importMu.Unlock()
+	s.importStatus = status
 }
 
 // results is the folder of the game's last render.

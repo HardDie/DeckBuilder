@@ -80,6 +80,10 @@ func main() {
 			game.BindWindow(games, ctx)
 		},
 		OnShutdown: app.shutdown,
+		// A file dropped on the import dialog reaches Go as a path (OnFileDrop),
+		// so a large archive is never copied into the webview. Other drops,
+		// like images on the edit dialog, still reach the page as before.
+		DragAndDrop: &options.DragAndDrop{EnableFileDrop: true},
 		// Errors from bound methods reach the window as readable messages.
 		ErrorFormatter: errfmt.Format,
 		// Wails' own messages go to the app log file too.

@@ -6,10 +6,12 @@ import {
   Delete,
   Duplicate,
   Export,
+  ChooseImportFile,
   Import,
+  ImportStatus,
 } from '../../wailsjs/go/game/Game'
 import { Game as GenerateGame } from '../../wailsjs/go/generator/Generator'
-import { fileToBase64, withBindingError, writeRequestFromBody } from '@/api/wails'
+import { withBindingError, writeRequestFromBody } from '@/api/wails'
 
 export default {
   list(requestData) {
@@ -35,8 +37,18 @@ export default {
   export(requestData) {
     return withBindingError(Export(requestData.gameId || requestData.id || ''))
   },
+  // chooseImportFile opens the native file dialog; it resolves to a path, or '' when cancelled.
+  chooseImportFile() {
+    return withBindingError(ChooseImportFile())
+  },
+  // import sends the archive's path, never its bytes: Go reads the zip from disk.
+  // A game archive can be over a gigabyte, and the webview drops a message that large.
   import(requestData) {
-    return withBindingError(importZip(requestData).then(({ name, file }) => Import(name, file)))
+    return withBindingError(Import(requestData?.name || '', requestData?.path || ''))
+  },
+  // importStatus is the import running now: { active, files, filesTotal, bytes, bytesTotal, percent }.
+  importStatus() {
+    return withBindingError(ImportStatus())
   },
   duplicate(requestData) {
     return withBindingError(
@@ -49,16 +61,4 @@ export default {
       GenerateGame(requestData.gameId || '', body.sortOrder || '', Number(body.scale) || 0),
     )
   },
-}
-
-async function importZip(body) {
-  const file = body?.file
-  const name = body?.name || ''
-  if (!(file instanceof Blob) || file.size === 0) {
-    throw new Error('The file must be passed as an argument')
-  }
-  return {
-    name,
-    file: await fileToBase64(file),
-  }
 }

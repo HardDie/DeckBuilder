@@ -9,7 +9,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/HardDie/DeckBuilder/bindings/catalog"
-	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
 	"github.com/HardDie/DeckBuilder/internal/dto"
 	"github.com/HardDie/DeckBuilder/internal/network"
@@ -25,6 +24,10 @@ type Result struct {
 	Data dto.Game `json:"data"`
 	// Warning explains why a new image was not applied. The save itself succeeded.
 	Warning string `json:"warning,omitempty"`
+}
+
+type ImportStatusResult struct {
+	Data dto.ImportStatus `json:"data"`
 }
 
 type Game struct {
@@ -145,16 +148,50 @@ func (g *Game) Export(gameID string) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-// Import creates a game from zip bytes. name is optional.
-func (g *Game) Import(name string, data []byte) (*Result, error) {
-	if len(data) == 0 {
-		return nil, apperr.With(apperr.ErrBadArchive, "choose a game archive (.zip) to import")
+// ChooseImportFile asks for a game archive and returns its path.
+// A cancelled dialog returns "".
+func (g *Game) ChooseImportFile() (string, error) {
+	if g.ctx == nil {
+		return "", fmt.Errorf("window is not ready")
 	}
-	item, err := g.svc.Import(data, name)
+	return runtime.OpenFileDialog(g.ctx, runtime.OpenDialogOptions{
+		Title: "Import game",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "Zip archive (*.zip)", Pattern: "*.zip"},
+		},
+	})
+}
+
+// Import creates a game from the zip at path. name is optional.
+// The window sends a path, never the bytes: a game archive can be over a
+// gigabyte, and the webview drops a message that large.
+func (g *Game) Import(name, path string) (*Result, error) {
+	item, err := g.svc.Import(path, name)
 	if err != nil {
 		return nil, err
 	}
 	return &Result{Data: catalog.GameDTO(g.cfg, *item)}, nil
+}
+
+// ImportStatus reports the import running now.
+// The window polls it while Import runs.
+func (g *Game) ImportStatus() *ImportStatusResult {
+	return &ImportStatusResult{Data: importStatusDTO(g.svc.ImportStatus())}
+}
+
+func importStatusDTO(s servicesGame.ImportStatus) dto.ImportStatus {
+	out := dto.ImportStatus{
+		Active:     s.Active,
+		Files:      s.Files,
+		FilesTotal: s.FilesTotal,
+		Bytes:      s.Bytes,
+		BytesTotal: s.BytesTotal,
+	}
+	// Bytes follow the time spent better than files: images are most of an archive.
+	if s.BytesTotal > 0 {
+		out.Percent = min(float32(s.Bytes)/float32(s.BytesTotal)*100, 100)
+	}
+	return out
 }
 
 func exportFilename(name, gameID string) string {

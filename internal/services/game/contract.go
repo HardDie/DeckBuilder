@@ -13,7 +13,21 @@ type Game interface {
 	GetImage(gameID string) ([]byte, string, error)
 	Duplicate(gameID string, req DuplicateRequest) (*entitiesGame.Game, error)
 	Export(gameID string) ([]byte, error)
-	Import(data []byte, name string) (*entitiesGame.Game, error)
+	// Import creates a game from the zip at path, read from disk in place.
+	// name is optional.
+	Import(path, name string) (*entitiesGame.Game, error)
+	// ImportStatus is the import running now, for the window to poll.
+	ImportStatus() ImportStatus
+}
+
+// ImportStatus is one reading of an import. Active is false when none runs.
+// FilesTotal is 0 until the archive is checked and its files start.
+type ImportStatus struct {
+	Active     bool
+	Files      int
+	FilesTotal int
+	Bytes      int64
+	BytesTotal int64
 }
 
 type CreateRequest struct {

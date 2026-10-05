@@ -15,6 +15,10 @@
       v-model:show="isImportModal"
       @submit="onImport"
     />
+    <import-overlay
+      v-if="itemsStore.isImportPending"
+      :name="importName"
+    />
     <duplicate-modal
       v-model:show="isDuplicateModal"
       :entity-data="tempItem"
@@ -120,6 +124,7 @@ import PageContent from '@/components/layout/PageContent.vue'
 import AddModal from '@/components/modals/AddModal.vue'
 import DuplicateModal from '@/components/modals/DuplicateModal.vue'
 import ImportModal from '@/components/modals/ImportModal.vue'
+import ImportOverlay from '@/components/ImportOverlay.vue'
 import ReplaceModal from '@/components/modals/ReplaceModal.vue'
 import SettingsModal from '@/components/modals/SettingsModal.vue'
 import CardEl from '@/components/CardEl.vue'
@@ -268,7 +273,12 @@ const onDeleteItem = id => {
   })
 }
 
+// importName titles the progress dialog: the typed name, else the archive's file name.
+const importName = ref('')
+
 const onImport = data => {
+  const file = data.path.split(/[\\/]/).pop()
+  importName.value = data.name || file.replace(/\.zip$/i, '')
   itemsStore.fetchImportGame(data).then(() => {
     isImportModal.value = false
   })

@@ -63,7 +63,9 @@ func wire(version string) *services {
 	slog.Info("app started", "version", version, "os", runtime.GOOS, "arch", runtime.GOARCH,
 		"data", cfg.Data, "log", logPath)
 
-	db := fsentry.New(cfg.Data, fsentry.WithPretty())
+	// fsentry writes to the app log too: failures with their path, and each
+	// import step at Debug (turn on with the log level setting).
+	db := fsentry.New(cfg.Data, fsentry.WithPretty(), fsentry.WithLogger(slog.Default()))
 	if err := db.Init(); err != nil {
 		slog.Error("open data folder", "err", err)
 		os.Exit(1)

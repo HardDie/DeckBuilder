@@ -28,7 +28,7 @@ Errors go through `MapFsentry`, which maps a missing parent (`missingParent`) be
 | `Delete` | `RemoveFolder` | service |
 | `Duplicate` | `DuplicateFolder` | service |
 | `Export` | `ExportFolder` of that game under `games/` | service, Wails `game.Export` |
-| `Import` | `ImportFolder` into `games/`, then `GetByID` | service, Wails `game.Import` |
+| `Import` | `ImportFolderWithProgress` from an `io.Reader` into `games/`, then `GetByID`; optional progress callback | service, Wails `game.Import` |
 | `GetImage` | `GetBinary` `"image"` | service GetImage |
 
 `Import` with a name asks fsentry to rewrite the folder id and `.info.json` name. Timestamps stay. An existing game with that destination id returns `ErrGameExists` and is left unchanged. Importing under a different id leaves the archive's original game in place.

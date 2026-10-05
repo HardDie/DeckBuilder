@@ -123,7 +123,8 @@ func (Games) Duplicate(string, servicesGame.DuplicateRequest) (*entitiesGame.Gam
 	return nil, nil
 }
 func (Games) Export(string) ([]byte, error)                     { return nil, nil }
-func (Games) Import([]byte, string) (*entitiesGame.Game, error) { return nil, nil }
+func (Games) Import(string, string) (*entitiesGame.Game, error) { return nil, nil }
+func (Games) ImportStatus() servicesGame.ImportStatus           { return servicesGame.ImportStatus{} }
 
 func (Collections) Create(string, servicesCollection.CreateRequest) (*entitiesCollection.Collection, error) {
 	return nil, nil

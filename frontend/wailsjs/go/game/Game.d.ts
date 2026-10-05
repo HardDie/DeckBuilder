@@ -3,6 +3,8 @@
 import {catalog} from '../models';
 import {game} from '../models';
 
+export function ChooseImportFile():Promise<string>;
+
 export function Create(arg1:catalog.WriteRequest):Promise<game.Result>;
 
 export function Delete(arg1:string):Promise<void>;
@@ -11,7 +13,9 @@ export function Duplicate(arg1:string,arg2:string):Promise<game.Result>;
 
 export function Export(arg1:string):Promise<void>;
 
-export function Import(arg1:string,arg2:Array<number>):Promise<game.Result>;
+export function Import(arg1:string,arg2:string):Promise<game.Result>;
+
+export function ImportStatus():Promise<game.ImportStatusResult>;
 
 export function List(arg1:string,arg2:string):Promise<game.ListResult>;
 

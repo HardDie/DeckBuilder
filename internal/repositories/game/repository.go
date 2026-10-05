@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 
 	"github.com/HardDie/fsentry"
@@ -118,8 +119,12 @@ func (r *game) Export(gameID string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func (r *game) Import(data []byte, name string) (*entitiesGame.Game, error) {
-	id, err := r.db.ImportFolder(bytes.NewReader(data), name, r.gamesPath)
+func (r *game) Import(zr io.Reader, name string, progress func(ImportProgress)) (*entitiesGame.Game, error) {
+	var report func(fsentry.ImportProgress)
+	if progress != nil {
+		report = func(p fsentry.ImportProgress) { progress(ImportProgress(p)) }
+	}
+	id, err := r.db.ImportFolderWithProgress(zr, name, report, r.gamesPath)
 	if err != nil {
 		if errors.Is(err, fsentry.ErrBadArchive) {
 			return nil, apperr.ErrBadArchive
