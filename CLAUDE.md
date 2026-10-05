@@ -152,11 +152,11 @@ Must have:
 10. Optional TTS spawn after generate, via the External Editor port.
 11. Settings persist in the fsentry store.
     1. Language `en` or `ru`.
-    2. Card scale.
-    3. Back shadow.
+    2. Card scale and back shadow moved to the game (item 13).
+    3. An older file's card scale and back shadow are ignored.
     4. Missing or invalid values read as defaults (`Settings.Normalize`).
     5. The gear in the top bar opens the settings dialog on every screen.
-    6. The dialog edits card scale and back shadow, not language.
+    6. The dialog edits the log level, not language.
     7. Card scale is one value, 0.1–10.
     8. It goes to `scaleX` and `scaleZ`; `scaleY` stays 1, as TTS does.
     9. Log level `debug`, `info`, `warn`, or `error`; the dialog edits it too.
@@ -168,6 +168,12 @@ Must have:
     3. Closing the app midway is safe; the next start goes on.
     4. **Later** and **Stop** let the user out, to fix a broken game; it stays unconverted.
     5. The game list marks an unconverted game (`imageFormat` in the game DTO).
+13. Card scale and back shadow per game ([ADR 029](docs/architecture/029-card-style-per-game.md), UC-17).
+    1. The game edit dialog sets both; defaults are scale 1, no shadow.
+    2. A deck may override each field with its own **Override** box.
+    3. Unchecked, the field is grey and shows the game's value.
+    4. Collections have no style.
+    5. Copies of a deck in other collections always share its style.
 
 Known limitation. Do not "fix" it by inventing a host.
 1. Generated JSON points at local image paths.
@@ -215,6 +221,12 @@ Out of scope unless explicitly requested:
    1. The card service raises a lower count to 1 on create and update.
    2. The card repository reads a stored count below 1 as 1.
    3. That covers old data and imported zips.
+10. Game and deck writes also take `cardScale` and `backShadow`.
+    1. Null: a deck field follows the game; a game field gets its default.
+    2. A scale outside 0.1–10 is `ErrBadCardScale`; nothing is saved.
+    3. A deck save writes its style to every copy in the game.
+    4. A copy has the same id, name, and image link.
+    5. Types live in `internal/entities/style`.
 
 ## Architecture
 
@@ -321,7 +333,10 @@ Other locations:
    4. That cell holds the back.
    5. A dedicated back file is still written for `BackURL`.
    6. Overflow starts a new page.
-6. Card scale and back shadow come from settings.
+6. Card scale and back shadow come from the game, with the deck's overrides ([ADR 029](docs/architecture/029-card-style-per-game.md)).
+   1. `catalog.Collect` resolves each deck's style.
+   2. Copies of a deck still merge into one TTS deck.
+   3. If copies differ (old data), the first copy's style is used and a warning is logged.
 7. Progress (`internal/render/progress`) is a process-wide singleton.
    1. The GUI polls system `Status`.
    2. Values: `empty`, `in_progress`, `done`, `error`, `stopped`.
@@ -457,6 +472,10 @@ File formats:
    1. Same folders as the game; the extension is the old format (`12.jpeg`).
    2. The user deletes it by hand.
    3. `services/migration` converts; `repositories/gameimages` reads, backs up, and replaces.
+10. `.info.json` carries `card_scale` and `back_shadow` ([ADR 029](docs/architecture/029-card-style-per-game.md)).
+    1. A game always writes both.
+    2. A deck writes only the fields it overrides.
+    3. Collections never write them.
 
 ## Version
 

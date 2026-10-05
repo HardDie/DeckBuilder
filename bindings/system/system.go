@@ -40,10 +40,8 @@ type PreviewImageResult struct {
 }
 
 type UpdateSettingsRequest struct {
-	Lang             string  `json:"lang"`
-	EnableBackShadow bool    `json:"enable_back_shadow"`
-	CardScale        float64 `json:"card_scale"`
-	LogLevel         string  `json:"log_level"`
+	Lang     string `json:"lang"`
+	LogLevel string `json:"log_level"`
 }
 
 type System struct {
@@ -65,10 +63,8 @@ func (s *System) GetSettings() (*SettingsResult, error) {
 
 func (s *System) UpdateSettings(req UpdateSettingsRequest) (*SettingsResult, error) {
 	setting, err := s.svc.UpdateSettings(servicesSystem.UpdateSettingsRequest{
-		Lang:             req.Lang,
-		EnableBackShadow: req.EnableBackShadow,
-		CardScale:        req.CardScale,
-		LogLevel:         req.LogLevel,
+		Lang:     req.Lang,
+		LogLevel: req.LogLevel,
 	})
 	if err != nil {
 		return nil, err
@@ -133,9 +129,7 @@ func (s *System) GetVersion() *VersionResult {
 
 func settingsDTO(setting entitiesSettings.Settings) dto.Settings {
 	return dto.Settings{
-		Lang:             setting.Lang,
-		EnableBackShadow: setting.EnableBackShadow,
-		CardScale:        setting.CardScale,
-		LogLevel:         setting.LogLevel,
+		Lang:     setting.Lang,
+		LogLevel: setting.LogLevel,
 	}
 }

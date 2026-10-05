@@ -8,6 +8,7 @@ import (
 	"github.com/HardDie/fsentry"
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/images"
 )
 
@@ -21,10 +22,29 @@ const (
 // FolderModel is the sidecar data of a game, collection, or deck folder.
 // ImageFormat is set on games only (ADR 027): "webp" once every image in the
 // game is WebP. Collections and decks never write it.
+// CardScale and BackShadow are the style (ADR 029). A game stores both.
+// A deck stores only the fields it overrides. Collections never write them.
 type FolderModel struct {
 	Description fsentry.QuotedString `json:"description"`
 	Image       fsentry.QuotedString `json:"image"`
 	ImageFormat string               `json:"image_format,omitempty"`
+	CardScale   *float64             `json:"card_scale,omitempty"`
+	BackShadow  *bool                `json:"back_shadow,omitempty"`
+}
+
+// Style is the style the folder stores, with an invalid card scale dropped.
+func (m FolderModel) Style() style.Override {
+	return m.stored().Normalize()
+}
+
+func (m FolderModel) stored() style.Override {
+	return style.Override{CardScale: m.CardScale, BackShadow: m.BackShadow}
+}
+
+// withStyle stores the fields o sets and removes the others.
+func (m FolderModel) withStyle(o style.Override) FolderModel {
+	m.CardScale, m.BackShadow = o.CardScale, o.BackShadow
+	return m
 }
 
 // FolderInfo is one stored game, collection, or deck.
@@ -44,6 +64,8 @@ type FolderWrite struct {
 	Description string
 	Image       string
 	ImageFile   []byte
+	// Style is stored as given: a nil field is left out.
+	Style style.Override
 }
 
 // Saved is the result of a create or update.
@@ -73,7 +95,7 @@ func (f *Folder) Create(parent []string, req FolderWrite) (Saved, error) {
 	info, err := f.db.CreateFolder(req.Name, FolderModel{
 		Description: fsentry.QuotedString(req.Description),
 		Image:       fsentry.QuotedString(change.URL),
-	}, f.path(parent)...)
+	}.withStyle(req.Style), f.path(parent)...)
 	if err != nil {
 		return Saved{}, MapFsentry(err, FsentrySentinels{Exist: f.errs.Exist})
 	}
@@ -138,9 +160,10 @@ func (f *Folder) Update(parent []string, id string, req FolderWrite) (Saved, err
 
 	if old.Data.Description.String() != req.Description ||
 		old.Data.Image.String() != change.URL ||
+		!old.Data.stored().Equal(req.Style) ||
 		change.Data != nil {
 		// Start from the stored data, so fields an edit does not touch (ImageFormat) stay.
-		data := old.Data
+		data := old.Data.withStyle(req.Style)
 		data.Description = fsentry.QuotedString(req.Description)
 		data.Image = fsentry.QuotedString(change.URL)
 		info, err = f.update(parent, req.Name, data)
@@ -176,6 +199,19 @@ func (f *Folder) SetImageFormat(parent []string, id, format string) (FolderInfo,
 	data := old.Data
 	data.ImageFormat = format
 	return f.update(parent, old.Name, data)
+}
+
+// SetStyle stores the style overrides of a deck (ADR 029); a nil field is removed.
+// The rest of the folder data is kept.
+func (f *Folder) SetStyle(parent []string, id string, o style.Override) (FolderInfo, error) {
+	old, err := f.Get(parent, id)
+	if err != nil {
+		return FolderInfo{}, err
+	}
+	if old.Data.stored().Equal(o) {
+		return old, nil
+	}
+	return f.update(parent, old.Name, old.Data.withStyle(o))
 }
 
 // Delete removes the folder and everything under it.

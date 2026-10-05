@@ -10,6 +10,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/fs"
 	repositoriesGame "github.com/HardDie/DeckBuilder/internal/repositories/game"
 	"github.com/HardDie/DeckBuilder/internal/utils"
@@ -31,12 +32,18 @@ func New(cfg *config.Config, repositoryGame repositoriesGame.Game) Game {
 	}
 }
 
+// Create makes a game. It stores both style fields, so the game's .info.json shows them.
 func (s *game) Create(req CreateRequest) (*entitiesGame.Game, error) {
+	gameStyle, err := resolveStyle(req.Style)
+	if err != nil {
+		return nil, err
+	}
 	return s.repositoryGame.Create(repositoriesGame.CreateRequest{
 		Name:        req.Name,
 		Description: req.Description,
 		Image:       req.Image,
 		ImageFile:   req.ImageFile,
+		Style:       gameStyle.Full(),
 	})
 }
 func (s *game) Item(gameID string) (*entitiesGame.Game, error) {
@@ -61,11 +68,16 @@ func (s *game) List(sortField, search string) ([]*entitiesGame.Game, error) {
 	return filteredItems, nil
 }
 func (s *game) Update(gameID string, req UpdateRequest) (*entitiesGame.Game, error) {
+	gameStyle, err := resolveStyle(req.Style)
+	if err != nil {
+		return nil, err
+	}
 	item, err := s.repositoryGame.Update(gameID, repositoriesGame.UpdateRequest{
 		Name:        req.Name,
 		Description: req.Description,
 		Image:       req.Image,
 		ImageFile:   req.ImageFile,
+		Style:       gameStyle.Full(),
 	})
 	if err != nil {
 		return nil, err
@@ -75,6 +87,18 @@ func (s *game) Update(gameID string, req UpdateRequest) (*entitiesGame.Game, err
 	}
 	return item, nil
 }
+
+// resolveStyle is the style a game stores: nil is the default.
+func resolveStyle(s *style.Style) (style.Style, error) {
+	if s == nil {
+		return style.Default(), nil
+	}
+	if !style.ValidCardScale(s.CardScale) {
+		return style.Style{}, apperr.ErrBadCardScale
+	}
+	return *s, nil
+}
+
 func (s *game) Delete(gameID string) error {
 	if err := s.repositoryGame.DeleteByID(gameID); err != nil {
 		return err

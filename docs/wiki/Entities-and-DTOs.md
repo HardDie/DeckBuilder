@@ -10,11 +10,12 @@ In-process domain. Used by repositories → services → servers (then copied in
 
 | Package | Extra fields |
 |---|---|
-| `game` | `ID`, `Name`, `Description`, `Image` (source URL string), timestamps |
+| `game` | `ID`, `Name`, `Description`, `Image` (source URL string), timestamps, `Style` (resolved card scale and back shadow) |
 | `collection` | + `GameID` |
-| `deck` | + `GameID`, `CollectionID` |
+| `deck` | + `GameID`, `CollectionID`, `Style` (`style.Override`; a nil field follows the game) |
 | `card` | + parent ids, `Variables map[string]string`, `Count`, `ID int64` |
-| `settings` | `Default()`, lang, shadow, card scale |
+| `settings` | `Default()`, lang, log level |
+| `style` | `Style`, `Override`, `Default()` (scale 1, no shadow), card scale limits 0.1–10 |
 | `status` | generate progress snapshot |
 
 `GetName` / `GetCreatedAt` exist for `utils.Sort` and `utils.FilterByName`. `GetName` returns the name as stored; those helpers ignore case themselves.

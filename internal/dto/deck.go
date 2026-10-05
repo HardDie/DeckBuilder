@@ -6,8 +6,11 @@ type Deck struct {
 	Description string `json:"description"`
 	Image       string `json:"image"`
 	CachedImage string `json:"cachedImage,omitempty"`
-	CreatedAt   string `json:"createdAt"`
-	UpdatedAt   string `json:"updatedAt"`
+	// CardScale and BackShadow override the game's; null follows the game (ADR 029).
+	CardScale  *float64 `json:"cardScale"`
+	BackShadow *bool    `json:"backShadow"`
+	CreatedAt  string   `json:"createdAt"`
+	UpdatedAt  string   `json:"updatedAt"`
 
 	// Image status for the list; rendering needs every image.
 	// HasImage is false when the deck has no back image.

@@ -2,10 +2,11 @@ package script
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/fake"
 	"github.com/HardDie/DeckBuilder/internal/tts_entity"
@@ -32,17 +33,16 @@ func TestBuildOneCardAndADeck(t *testing.T) {
 			},
 		}},
 	}
-	grouped, order, err := catalog.Collect("raid", "name", fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w})
+	gameStyle := style.Style{CardScale: 1.25}
+	grouped, order, err := catalog.Collect("raid", "name", gameStyle, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w})
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := entitiesSettings.Default()
-	cfg.CardScale = 1.25
 	pages := []Page{
 		{DeckID: "bandits", Index: 1, Image: "/sheets/bandits.jpg", Back: "/sheets/bandits.png", Cols: 2, Rows: 2},
 		{DeckID: "crew", Index: 1, Image: "/sheets/crew.jpg", Back: "/sheets/crew.png", Cols: 2, Rows: 2},
 	}
-	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, &cfg, fake.Cards{World: w})
+	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, fake.Cards{World: w})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestBuildIsStable(t *testing.T) {
 		{ID: "alpha", Decks: []*fake.Deck{deck("a")}},
 		{ID: "mid", Decks: []*fake.Deck{deck("m")}},
 	}}
-	grouped, order, err := catalog.Collect("raid", "name", fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w})
+	grouped, order, err := catalog.Collect("raid", "name", style.Default(), fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,10 +96,9 @@ func TestBuildIsStable(t *testing.T) {
 	for _, id := range []string{"z", "a", "m"} {
 		pages = append(pages, Page{DeckID: id, Index: 1, Image: "/" + id + ".jpg", Back: "/" + id + ".png", Cols: 2, Rows: 2})
 	}
-	cfg := entitiesSettings.Default()
 
 	build := func() (string, *tts_entity.Bag) {
-		doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, &cfg, fake.Cards{World: w})
+		doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, fake.Cards{World: w})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,5 +126,48 @@ func TestBuildIsStable(t *testing.T) {
 	card := bag.ContainedObjects[0].(*tts_entity.Bag).ContainedObjects[0].(tts_entity.Card)
 	if want := "atk=\"1\"\ndef=\"3\"\nhp=\"2\"\nname=\"Ada\""; card.LuaScript != want {
 		t.Fatalf("LuaScript %q, want %q", card.LuaScript, want)
+	}
+}
+
+// A deck override sets the scale of that deck only (ADR 029).
+// Copies of one deck in two collections stay one sheet set.
+func TestBuildStyleOverrides(t *testing.T) {
+	scale := 3.0
+	big := style.Override{CardScale: &scale}
+	crew := func() *fake.Deck {
+		return &fake.Deck{ID: "crew", Name: "Crew", Image: "crew.png", Style: big, Cards: []*fake.Card{{ID: 1, Name: "Ada", Count: 1}}}
+	}
+	w := &fake.World{Collections: []*fake.Coll{
+		{ID: "base", Decks: []*fake.Deck{crew()}},
+		{ID: "dlc", Decks: []*fake.Deck{crew(), {ID: "loot", Name: "Loot", Cards: []*fake.Card{{ID: 2, Name: "Gold", Count: 1}}}}},
+	}}
+	grouped, order, err := catalog.Collect("raid", "name", style.Style{CardScale: 1.5}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pages []Page
+	for _, d := range order {
+		pages = append(pages, Page{DeckID: d.ID, Index: 1, Image: fmt.Sprintf("/%s.jpg", d.ID), Back: "/back.png", Cols: 2, Rows: 2})
+	}
+	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, fake.Cards{World: w})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]float64{}
+	for _, obj := range doc.Bag.ContainedObjects {
+		bag := obj.(*tts_entity.Bag)
+		for _, inner := range bag.ContainedObjects {
+			card := inner.(tts_entity.Card)
+			got[bag.Nickname+"/"+card.Nickname] = card.Transform.ScaleX
+		}
+	}
+	want := map[string]float64{"base/Ada": 3, "dlc/Ada": 3, "dlc/Gold": 1.5}
+	for key, v := range want {
+		if got[key] != v {
+			t.Errorf("%s scale %v, want %v (all %v)", key, got[key], v, got)
+		}
+	}
+	if len(order) != 2 {
+		t.Errorf("decks %d, want 2: crew copies merge", len(order))
 	}
 }

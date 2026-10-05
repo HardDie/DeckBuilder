@@ -25,7 +25,7 @@ func New(db *fsentry.DB) Collection {
 }
 
 func (r *collection) Create(gameID string, req CreateRequest) (*entitiesCollection.Collection, error) {
-	saved, err := r.folder.Create([]string{gameID}, repositories.FolderWrite(req))
+	saved, err := r.folder.Create([]string{gameID}, folderWrite(req))
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +53,7 @@ func (r *collection) GetAll(gameID string) ([]*entitiesCollection.Collection, er
 }
 
 func (r *collection) Update(gameID, collectionID string, req UpdateRequest) (*entitiesCollection.Collection, error) {
-	saved, err := r.folder.Update([]string{gameID}, collectionID, repositories.FolderWrite(req))
+	saved, err := r.folder.Update([]string{gameID}, collectionID, folderWrite(CreateRequest(req)))
 	if err != nil {
 		return nil, err
 	}
@@ -66,6 +66,16 @@ func (r *collection) DeleteByID(gameID, collectionID string) error {
 
 func (r *collection) GetImage(gameID, collectionID string) ([]byte, string, error) {
 	return r.folder.Image([]string{gameID}, collectionID)
+}
+
+// folderWrite is a collection save. Collections store no style (ADR 029).
+func folderWrite(req CreateRequest) repositories.FolderWrite {
+	return repositories.FolderWrite{
+		Name:        req.Name,
+		Description: req.Description,
+		Image:       req.Image,
+		ImageFile:   req.ImageFile,
+	}
 }
 
 func toEntity(info repositories.FolderInfo, gameID string, imageErr error) *entitiesCollection.Collection {

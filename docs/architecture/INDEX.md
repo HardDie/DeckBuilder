@@ -34,3 +34,4 @@ These records describe **decisions already embodied in this repository**, so age
 | [026](026-log-file-and-rotation.md) | Log file and rotation | Accepted |
 | [027](027-webp-image-storage.md) | Store every image as WebP | Accepted |
 | [028](028-third-party-c-libraries.md) | C libraries built from source in `third_party` | Accepted |
+| [029](029-card-style-per-game.md) | Card scale and back shadow per game, with deck overrides | Accepted |

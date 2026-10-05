@@ -9,13 +9,12 @@ import (
 	entitiesCollection "github.com/HardDie/DeckBuilder/internal/entities/collection"
 	entitiesDeck "github.com/HardDie/DeckBuilder/internal/entities/deck"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	servicesCard "github.com/HardDie/DeckBuilder/internal/services/card"
 	servicesCollection "github.com/HardDie/DeckBuilder/internal/services/collection"
 	servicesDeck "github.com/HardDie/DeckBuilder/internal/services/deck"
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
 	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
-	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
 	servicesTTS "github.com/HardDie/DeckBuilder/internal/services/tts"
 )
 
@@ -23,7 +22,7 @@ import (
 type World struct {
 	GameID       string
 	GameName     string
-	Settings     entitiesSettings.Settings
+	Style        style.Style
 	Collections  []*Coll
 	MissingBacks map[string]bool
 	MissingFaces map[int64]bool
@@ -42,11 +41,12 @@ type Coll struct {
 	Decks []*Deck
 }
 
-// Deck is one deck, its back bytes, and its cards.
+// Deck is one deck, its back bytes, and its cards. Style overrides the game's; a nil field follows it.
 type Deck struct {
 	ID    string
 	Name  string
 	Image string
+	Style style.Override
 	Back  []byte
 	Cards []*Card
 }
@@ -72,9 +72,6 @@ type Decks struct{ *World }
 
 // Cards is the card service.
 type Cards struct{ *World }
-
-// Systems is the settings service.
-type Systems struct{ *World }
 
 // Speech is the TTS service.
 type Speech struct{ *World }
@@ -110,7 +107,7 @@ func (g Games) Item(gameID string) (*entitiesGame.Game, error) {
 	if g.GameID != gameID {
 		return nil, errors.New("game not found")
 	}
-	return &entitiesGame.Game{ID: g.GameID, Name: g.GameName}, nil
+	return &entitiesGame.Game{ID: g.GameID, Name: g.GameName, Style: g.Style}, nil
 }
 func (Games) Create(servicesGame.CreateRequest) (*entitiesGame.Game, error) { return nil, nil }
 func (Games) List(string, string) ([]*entitiesGame.Game, error)             { return nil, nil }
@@ -158,6 +155,7 @@ func (d Decks) Item(gameID, collectionID, deckID string) (*entitiesDeck.Deck, er
 		ID:           deck.ID,
 		Name:         deck.Name,
 		Image:        deck.Image,
+		Style:        deck.Style,
 		GameID:       gameID,
 		CollectionID: collectionID,
 		HasImage:     !d.MissingBacks[deckID],
@@ -175,6 +173,7 @@ func (d Decks) List(gameID, collectionID, sortField, _ string) ([]*entitiesDeck.
 				ID:           deck.ID,
 				Name:         deck.Name,
 				Image:        deck.Image,
+				Style:        deck.Style,
 				GameID:       gameID,
 				CollectionID: collectionID,
 				HasImage:     !d.MissingBacks[deck.ID],
@@ -237,18 +236,6 @@ func (c Cards) GetImage(_, collectionID, deckID string, cardID int64) ([]byte, s
 	return card.Face, "image/png", nil
 }
 
-func (s Systems) GetSettings() (*entitiesSettings.Settings, error) {
-	cfg := s.Settings
-	return &cfg, nil
-}
-func (Systems) UpdateSettings(servicesSystem.UpdateSettingsRequest) (*entitiesSettings.Settings, error) {
-	return nil, nil
-}
-
-func (Systems) PreviewImage(string, []byte) ([]byte, error) {
-	panic("fake: preview is not part of a render")
-}
-
 func (Speech) SetHTTPPort(int) {}
 func (s Speech) SendToTTS(data any) {
 	s.mu.Lock()
@@ -276,7 +263,6 @@ var (
 	_ servicesCollection.Collection = Collections{}
 	_ servicesDeck.Deck             = Decks{}
 	_ servicesCard.Card             = Cards{}
-	_ servicesSystem.System         = Systems{}
 	_ servicesTTS.TTS               = Speech{}
 )
 

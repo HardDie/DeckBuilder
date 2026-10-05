@@ -25,3 +25,4 @@
 
 * Cards in this deck share this back on every generated page for that deck.
 * A new image is stored as WebP, whatever format was uploaded or linked: PNG, JPEG, GIF, WebP, BMP, or TIFF ([ADR 027](../../architecture/027-webp-image-storage.md)). The dialog previews the converted image, for a file or a link; a file that cannot be converted is dropped before save, and a link is still saved as the link. A WebP is stored as it is, so no image is encoded twice.
+* The deck may override the game's card scale and back shadow; copies share it. See [UC-17](uc-17-card-style.md).

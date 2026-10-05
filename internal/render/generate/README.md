@@ -21,7 +21,7 @@ A card's `count` only adds copies in the JSON. On the sheet each card's face app
 ```go
 func Prepare(dir string, gameItem *entitiesGame.Game,
     decks map[catalog.Deck][]catalog.Card, order []catalog.Deck,
-    scale int, cfg *entitiesSettings.Settings,
+    scale int,
     deckSvc servicesDeck.Deck, cardSvc servicesCard.Card) (Plan, error)
 ```
 
@@ -31,7 +31,6 @@ func Prepare(dir string, gameItem *entitiesGame.Game,
 | `gameItem` | Its id names the JSON file; its name is the game bag's nickname. |
 | `decks`, `order` | From `catalog.Collect`. |
 | `scale` | Integer divisor of the cell; 0 counts as 1. |
-| `cfg` | `EnableBackShadow` goes onto every sheet; `CardScale` is the TTS scale of decks and cards (X and Z; Y stays 1). |
 | `deckSvc`, `cardSvc` | `GetImage` for raw bytes; card `Item` for name, description, variables, and count. |
 
 The back comes from the deck in the first card's collection. A missing back or face stops the plan with that error, and the log names game, collection, deck, and card.
@@ -52,16 +51,17 @@ The back comes from the deck in the first card's collection. A missing back or f
 
 | Record | Fields |
 |---|---|
-| `Deck` | `ID`, `Name`, `Image`: used as the map key |
+| `Deck` | `ID`, `Name`, `Image`, `Style`: used as the map key; `Style` is the first copy's |
 | `Card` | `ID`, `GameID`, `CollectionID`, `Count` |
 
 - A deck with no cards is left out.
 - Decks with the same id, name, and image in two collections share one key. Their cards are concatenated, and become one set of sheets.
+- `Style` is the game's (passed in) with the deck's overrides applied. Deck saves keep copies equal; if copies still differ, the first copy's style is used and a warning is logged.
 - The returned `order` is by deck name, ascending, stable. Collection and card order stay as `List` returned them.
 
 ## `layout`: pages, cells, and names
 
-`Pages(dir, decks, scale, shadow)` measures. It reads only the width and height from the header of the stored WebP (`webp.Size`); every stored image is WebP (ADR 027). A first face whose header cannot be read returns `*layout.ImageError` with the deck id; `Prepare` turns it into `UnreadableImage(deckName)`: "an image in deck … could not be read".
+`Pages(dir, decks, scale)` measures. Each `layout.Deck` carries its own `Shadow`; its pages carry it. It reads only the width and height from the header of the stored WebP (`webp.Size`); every stored image is WebP (ADR 027). A first face whose header cannot be read returns `*layout.ImageError` with the deck id; `Prepare` turns it into `UnreadableImage(deckName)`: "an image in deck … could not be read".
 
 **Splitting.** Faces fill a page in card order until 69 (`config.MaxCount`); the next face starts a new page. Page numbers start at 1 for each deck. The 70th cell of a full 10×7 page holds the back.
 
@@ -112,11 +112,11 @@ TTS cannot spawn a deck of one, so a one-object deck is stored as that card. A s
 | `LuaScript` | One `key="value"` line per card variable, sorted by key. |
 | `CardID` | `CustomDeck key × 100 + slot`, slot counted from 0 on that page. |
 | `GUID` | A 6-digit counter: it steps once per deck, once per page break, and once per card. |
-| Deck and card transform | Settings `CardScale` on X and Z, Y is 1, as TTS scales cards. Bags use scale 1. |
+| Deck and card transform | The deck's resolved `Style.CardScale` on X and Z, Y is 1, as TTS scales cards. Bags use scale 1. |
 | Game bag `Description` | `Created at: <time>`. |
 
 **Order is stable.** Collection bags follow collection id, decks follow deck name, cards follow the catalog list, and `LuaScript` lines follow variable name. An unchanged game gives the same JSON on every render, except the `Created at:` time.
 
 ## `fake`
 
-An in-memory game, collections, decks, cards, settings, and TTS for tests. Production code does not use it.
+An in-memory game (with its style), collections, decks (with overrides), cards, and TTS for tests. Production code does not use it.

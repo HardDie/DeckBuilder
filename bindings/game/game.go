@@ -73,6 +73,7 @@ func (g *Game) Create(req catalog.WriteRequest) (*Result, error) {
 		Description: req.Description,
 		Image:       req.Image,
 		ImageFile:   req.ImageBytes(),
+		Style:       req.GameStyle(),
 	})
 	if err != nil {
 		return nil, err
@@ -94,6 +95,7 @@ func (g *Game) Update(gameID string, req catalog.WriteRequest) (*Result, error) 
 		Description: req.Description,
 		Image:       req.Image,
 		ImageFile:   req.ImageBytes(),
+		Style:       req.GameStyle(),
 	})
 	if err != nil {
 		return nil, err

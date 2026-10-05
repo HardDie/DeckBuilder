@@ -8,7 +8,6 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/layout"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/script"
@@ -54,7 +53,6 @@ func Prepare(
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
 	scale int,
-	cfg *entitiesSettings.Settings,
 	deckSvc servicesDeck.Deck,
 	cardSvc servicesCard.Card,
 ) (Plan, error) {
@@ -80,12 +78,17 @@ func Prepare(
 			}
 			faces = append(faces, face)
 		}
-		measured = append(measured, layout.Deck{ID: deckInfo.ID, Back: back, Faces: faces})
+		measured = append(measured, layout.Deck{
+			ID:     deckInfo.ID,
+			Back:   back,
+			Faces:  faces,
+			Shadow: deckInfo.Style.BackShadow,
+		})
 		deckNames[deckInfo.ID] = deckInfo.Name
 	}
 
 	readDone := time.Now()
-	pages, backs, err := layout.Pages(dir, measured, scale, cfg.EnableBackShadow)
+	pages, backs, err := layout.Pages(dir, measured, scale)
 	layoutDone := time.Now()
 	var imageErr *layout.ImageError
 	if errors.As(err, &imageErr) {
@@ -117,7 +120,7 @@ func Prepare(
 		}
 	}
 	scriptStart := time.Now()
-	doc, err := script.Build(dir, gameItem, decks, order, scriptPages, cfg, cardSvc)
+	doc, err := script.Build(dir, gameItem, decks, order, scriptPages, cardSvc)
 	if err != nil {
 		return Plan{}, err
 	}

@@ -101,7 +101,7 @@ func wire(version string) *services {
 	serviceTTS := servicesTTS.New()
 	// Converts games made by older versions to WebP (ADR 027); the window starts it.
 	serviceMigration := servicesMigration.New(cfg, repositoryGame, repositoriesGameImages.New(cfg, db))
-	serviceGenerator := compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceSystem, serviceMigration, serviceTTS)
+	serviceGenerator := compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceMigration, serviceTTS)
 	serviceReplace := servicesReplace.New(serviceTTS)
 	serviceSearch := servicesSearch.New(serviceGame, serviceCollection, serviceDeck, serviceCard)
 

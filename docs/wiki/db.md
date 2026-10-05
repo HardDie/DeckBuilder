@@ -54,7 +54,7 @@ No `gamesPath`. One JSON **entry** named `settings`.
 | `Get` | `GetEntry[SettingInfo]("settings")` — payload is `info.Data`, not a field on `SettingInfo` | settings repository |
 | `Set` | `CreateEntry` or `UpdateEntry` if exists | settings repository |
 
-`SettingInfo`: `Lang`, `EnableBackShadow`, `CardSize.{ScaleX,Y,Z}` on disk; the entity has one `CardScale` (read from `ScaleX`, saved to X and Z, Y is 1).
+`SettingInfo`: `Lang` and `LogLevel` on disk. An older file's `enable_back_shadow` and `card_size` are ignored: card scale and back shadow now live in each game's `.info.json` as `card_scale` and `back_shadow`. A game writes both; a deck writes only the fields it overrides; collections never write them ([ADR 029](https://github.com/HardDie/DeckBuilder/blob/master/docs/architecture/029-card-style-per-game.md)).
 
 ## `game`
 

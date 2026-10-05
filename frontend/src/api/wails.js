@@ -85,5 +85,8 @@ export async function writeRequestFromBody(body) {
     imageFile: hasFile ? await imageFileBytes(file) : null,
     count: formCount(body?.count),
     variables: formVariables(body?.variables),
+    // null: a deck follows the game; a game gets the default (ADR 029).
+    cardScale: typeof body?.cardScale === 'number' ? body.cardScale : null,
+    backShadow: typeof body?.backShadow === 'boolean' ? body.backShadow : null,
   }
 }

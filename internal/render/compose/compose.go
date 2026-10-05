@@ -15,7 +15,6 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
 	"github.com/HardDie/DeckBuilder/internal/fs"
 	"github.com/HardDie/DeckBuilder/internal/render/generate"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
@@ -27,7 +26,6 @@ import (
 	servicesDeck "github.com/HardDie/DeckBuilder/internal/services/deck"
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
 	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
-	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
 	servicesTTS "github.com/HardDie/DeckBuilder/internal/services/tts"
 	"github.com/HardDie/DeckBuilder/internal/tts_entity"
 )
@@ -58,7 +56,6 @@ type runner struct {
 	serviceCollection servicesCollection.Collection
 	serviceDeck       servicesDeck.Deck
 	serviceCard       servicesCard.Card
-	serviceSystem     servicesSystem.System
 	serviceMigration  servicesMigration.Migration
 	serviceTTS        servicesTTS.TTS
 
@@ -75,7 +72,6 @@ func New(
 	serviceCollection servicesCollection.Collection,
 	serviceDeck servicesDeck.Deck,
 	serviceCard servicesCard.Card,
-	serviceSystem servicesSystem.System,
 	serviceMigration servicesMigration.Migration,
 	serviceTTS servicesTTS.TTS,
 ) Generator {
@@ -85,7 +81,6 @@ func New(
 		serviceCollection: serviceCollection,
 		serviceDeck:       serviceDeck,
 		serviceCard:       serviceCard,
-		serviceSystem:     serviceSystem,
 		serviceMigration:  serviceMigration,
 		serviceTTS:        serviceTTS,
 	}
@@ -104,17 +99,13 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 		}
 	}()
 
-	cfg, err := s.serviceSystem.GetSettings()
-	if err != nil {
-		slog.Error("read settings for render", "err", err)
-		return err
-	}
 	gameItem, err := s.serviceGame.Item(gameID)
 	if err != nil {
 		return err
 	}
 	start := time.Now()
-	decks, order, err := catalog.Collect(gameItem.ID, req.SortOrder, s.serviceCollection, s.serviceDeck, s.serviceCard)
+	// Card scale and back shadow come from the game, its collections, and its decks (ADR 029).
+	decks, order, err := catalog.Collect(gameItem.ID, req.SortOrder, gameItem.Style, s.serviceCollection, s.serviceDeck, s.serviceCard)
 	if err != nil {
 		return err
 	}
@@ -149,7 +140,7 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 	started = true
 	go func() {
 		defer s.running.Store(false)
-		err := s.safeRun(dir, gameItem, decks, order, req.Scale, cfg, start)
+		err := s.safeRun(dir, gameItem, decks, order, req.Scale, start)
 		if errors.Is(err, errStopped) {
 			renderprogress.MarkStopped()
 			slog.Info("render stopped", "game", gameItem.ID, "duration_ms", time.Since(start).Milliseconds())
@@ -270,7 +261,6 @@ func (s *runner) safeRun(
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
 	scale int,
-	cfg *entitiesSettings.Settings,
 	start time.Time,
 ) (err error) {
 	defer func() {
@@ -278,7 +268,7 @@ func (s *runner) safeRun(
 			err = fmt.Errorf("panic: %v\n%s", r, debug.Stack())
 		}
 	}()
-	return s.run(dir, gameItem, decks, order, scale, cfg, start)
+	return s.run(dir, gameItem, decks, order, scale, start)
 }
 
 // countCards is the number of catalog cards over all decks.
@@ -301,11 +291,10 @@ func (s *runner) run(
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
 	scale int,
-	cfg *entitiesSettings.Settings,
 	start time.Time,
 ) error {
 	step := time.Now()
-	plan, err := generate.Prepare(dir, gameItem, decks, order, scale, cfg, s.serviceDeck, s.serviceCard)
+	plan, err := generate.Prepare(dir, gameItem, decks, order, scale, s.serviceDeck, s.serviceCard)
 	if err != nil {
 		return err
 	}

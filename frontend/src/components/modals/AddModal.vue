@@ -76,6 +76,45 @@
           v-model:value="form.variables"
           preset="pair"
         />
+        <div
+          v-if="hasStyle"
+          class="add-modal__style"
+        >
+          <div class="add-modal__style-title">Tabletop Simulator</div>
+          <div class="add-modal__style-row">
+            <span class="add-modal__style-label">Card scale</span>
+            <n-checkbox
+              v-if="!isGame"
+              v-model:checked="form.overrideScale"
+            >
+              Override
+            </n-checkbox>
+            <n-input-number
+              v-model:value="scaleModel"
+              class="add-modal__style-value"
+              size="small"
+              :disabled="!scaleEditable"
+              :min="minScale"
+              :max="maxScale"
+              :step="0.1"
+              :precision="2"
+            />
+          </div>
+          <div class="add-modal__style-row">
+            <span class="add-modal__style-label">Back shadow</span>
+            <n-checkbox
+              v-if="!isGame"
+              v-model:checked="form.overrideShadow"
+            >
+              Override
+            </n-checkbox>
+            <n-switch
+              v-model:value="shadowModel"
+              :disabled="!shadowEditable"
+            />
+          </div>
+          <div class="add-modal__style-hint">{{ styleHint }}</div>
+        </div>
       </div>
       <div class="add-modal__preview">
         <img
@@ -100,8 +139,10 @@ import { ArchiveOutlined } from '@vicons/material'
 import api from '@/api'
 import { base64ToBlob } from '@/api/wails'
 import { useRoute } from 'vue-router'
+import { useToast } from 'vue-toastification'
 
 const route = useRoute()
+const toast = useToast()
 
 const emit = defineEmits(['update:show', 'submit'])
 const props = defineProps({
@@ -166,6 +207,11 @@ const onSelect = name => {
   }
 
   form.description = selected.description || ''
+  // Copies of a deck share one style (ADR 029); saving gives it to every copy.
+  form.overrideScale = selected.cardScale != null
+  form.overrideShadow = selected.backShadow != null
+  form.cardScale = selected.cardScale ?? null
+  form.backShadow = selected.backShadow ?? null
 
   selectedTab.value = isFile ? 'file' : 'link'
 }
@@ -177,7 +223,80 @@ const form = reactive({
   count: 1,
   variables: [],
   imageFile: null,
+  // Style (ADR 029). A game always sets both. A deck sets a field only
+  // while its Override box is checked; otherwise it follows the game.
+  cardScale: 1,
+  backShadow: false,
+  overrideScale: false,
+  overrideShadow: false,
 })
+
+// Same limits as entities/style (MinCardScale, MaxCardScale).
+const minScale = 0.1
+const maxScale = 10
+const defaultStyle = { cardScale: 1, backShadow: false }
+
+const isGame = computed(() => props.entityType === 'games')
+const hasStyle = computed(() => ['games', 'decks'].includes(props.entityType))
+const scaleEditable = computed(() => isGame.value || form.overrideScale)
+const shadowEditable = computed(() => isGame.value || form.overrideShadow)
+
+// gameStyle is what a deck follows without Override. The greyed-out fields show it.
+const gameStyle = ref({ ...defaultStyle })
+let gameToken = 0
+
+const loadGameStyle = () => {
+  const token = ++gameToken
+  gameStyle.value = { ...defaultStyle }
+  const { gameId } = route.params
+  if (isGame.value || !gameId) {
+    return
+  }
+  api.games
+    .read({ gameId })
+    .then(res => {
+      if (token === gameToken) {
+        gameStyle.value = {
+          cardScale: res.data?.cardScale ?? defaultStyle.cardScale,
+          backShadow: res.data?.backShadow ?? defaultStyle.backShadow,
+        }
+      }
+    })
+    .catch(() => {})
+}
+
+const scaleModel = computed({
+  get: () => (scaleEditable.value ? form.cardScale : gameStyle.value.cardScale),
+  set: val => (form.cardScale = val),
+})
+const shadowModel = computed({
+  get: () => (shadowEditable.value ? form.backShadow : gameStyle.value.backShadow),
+  set: val => (form.backShadow = val),
+})
+
+// Checking Override starts from the game's value.
+watch(
+  () => form.overrideScale,
+  on => {
+    if (on && form.cardScale == null) {
+      form.cardScale = gameStyle.value.cardScale
+    }
+  },
+)
+watch(
+  () => form.overrideShadow,
+  on => {
+    if (on && form.backShadow == null) {
+      form.backShadow = gameStyle.value.backShadow
+    }
+  },
+)
+
+const styleHint = computed(() =>
+  isGame.value
+    ? 'Size of cards in Tabletop Simulator (1 is the default size) and a darker card back. Decks use these unless they override them.'
+    : "Without Override, the deck uses the game's value. The same deck in other collections gets the same values.",
+)
 
 const initialDataRef = toRef(props, 'initialData')
 const entityTypeRef = toRef(props, 'entityType')
@@ -293,6 +412,21 @@ watch(isModalModel, val => {
     ? Object.entries(initialDataRef.value?.variables).map(([key, value]) => ({ key, value }))
     : []
 
+  const scale = initialDataRef.value?.cardScale
+  const shadow = initialDataRef.value?.backShadow
+  if (isGame.value) {
+    form.cardScale = scale ?? defaultStyle.cardScale
+    form.backShadow = shadow ?? defaultStyle.backShadow
+  } else {
+    form.overrideScale = scale != null
+    form.overrideShadow = shadow != null
+    form.cardScale = scale ?? null
+    form.backShadow = shadow ?? null
+  }
+  if (val && hasStyle.value) {
+    loadGameStyle()
+  }
+
   if (props.entityType === 'decks') {
     api.decks
       .deckSuggestions({ gameId: route.params.gameId })
@@ -310,6 +444,13 @@ const onFileUpload = ({ file }) => {
 }
 
 const onAdd = () => {
+  const usesScale = hasStyle.value && scaleEditable.value
+  const usesShadow = hasStyle.value && shadowEditable.value
+  const scale = form.cardScale
+  if (usesScale && (typeof scale !== 'number' || scale < minScale || scale > maxScale)) {
+    toast.error(`Card scale must be between ${minScale} and ${maxScale}`)
+    return
+  }
   const variables = form.variables.reduce((acc, cur) => {
     acc[cur.key] = cur.value
     return acc
@@ -324,6 +465,9 @@ const onAdd = () => {
       imageFile: form.imageFile ? converted.value.blob || form.imageFile : null,
       count: form.count,
       variables,
+      // null: a deck follows the game. The backend ignores both for collections and cards.
+      cardScale: usesScale ? scale : null,
+      backShadow: usesShadow ? form.backShadow : null,
     },
   })
 }
@@ -340,6 +484,33 @@ const onAdd = () => {
     flex-direction: column;
     justify-content: center;
     gap: 5px;
+  }
+  &__style {
+    margin-top: 5px;
+    padding: 8px 10px;
+    border: 1px solid #d6cfc3;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  &__style-title {
+    font-weight: 600;
+  }
+  &__style-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  &__style-label {
+    flex: 1;
+  }
+  &__style-value {
+    width: 120px;
+  }
+  &__style-hint {
+    font-size: 12px;
+    color: #5a5348;
   }
   &__preview {
     display: flex;

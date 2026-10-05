@@ -14,7 +14,7 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/render/compose"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/fake"
 	"github.com/HardDie/DeckBuilder/internal/render/progress"
@@ -28,7 +28,7 @@ func twoDecks() *fake.World {
 	return &fake.World{
 		GameID:   "raid",
 		GameName: "Raid",
-		Settings: entitiesSettings.Default(),
+		Style:    style.Default(),
 		Collections: []*fake.Coll{{
 			ID: "base",
 			Decks: []*fake.Deck{
@@ -46,7 +46,7 @@ func twoDecks() *fake.World {
 
 func generate(t *testing.T, cfg *config.Config, w *fake.World) string {
 	t.Helper()
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -214,7 +214,7 @@ func TestGenerateRefusesMissingImages(t *testing.T) {
 	w := twoDecks()
 	w.MissingBacks = map[string]bool{"bandits": true}
 	w.MissingFaces = map[int64]bool{2: true}
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	err := gen.GenerateGame("raid", req)
@@ -255,7 +255,7 @@ func TestGenerateMissingImagesListIsCapped(t *testing.T) {
 	for id := int64(10); id < 18; id++ {
 		w.MissingFaces[id] = true
 	}
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if !errors.Is(err, apperr.ErrMissingImages) || !strings.Contains(err.Error(), "; and 3 more.") {
 		t.Fatalf("err %v, want 5 names and \"and 3 more\"", err)

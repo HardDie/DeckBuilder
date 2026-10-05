@@ -2,6 +2,7 @@ package game
 
 import (
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 )
 
 type Game interface {
@@ -35,6 +36,9 @@ type CreateRequest struct {
 	Description string
 	Image       string
 	ImageFile   []byte
+	// Style is stored as given; nil is the default (scale 1, no shadow).
+	// A card scale outside 0.1–10 is ErrBadCardScale.
+	Style *style.Style
 }
 
 type UpdateRequest struct {
@@ -42,6 +46,9 @@ type UpdateRequest struct {
 	Description string
 	Image       string
 	ImageFile   []byte
+	// Style is stored as given; nil is the default (scale 1, no shadow).
+	// A card scale outside 0.1–10 is ErrBadCardScale.
+	Style *style.Style
 }
 
 type DuplicateRequest struct {

@@ -67,6 +67,7 @@ func (d *Deck) Create(gameID, collectionID string, req catalog.WriteRequest) (*R
 		Description: req.Description,
 		Image:       req.Image,
 		ImageFile:   req.ImageBytes(),
+		Style:       req.Style(),
 	})
 	if err != nil {
 		return nil, err
@@ -88,6 +89,7 @@ func (d *Deck) Update(gameID, collectionID, deckID string, req catalog.WriteRequ
 		Description: req.Description,
 		Image:       req.Image,
 		ImageFile:   req.ImageBytes(),
+		Style:       req.Style(),
 	})
 	if err != nil {
 		return nil, err

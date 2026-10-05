@@ -24,8 +24,10 @@ Collection/deck/card methods take parent ids (`gameID`, …) from the URL.
 
 | Method | Behavior | Called from |
 |---|---|---|
-| `GetSettings` | defaults merged with stored settings | `GetSettings` binding; generator (scale, shadow) |
-| `UpdateSettings` | checks card scale 0.1–10 (`ErrBadCardScale`); saves scale, back shadow, and `lang` if `en`/`ru` | `UpdateSettings` binding (settings dialog) |
+| `GetSettings` | defaults merged with stored settings | `GetSettings` binding |
+| `UpdateSettings` | saves the log level, and `lang` if `en`/`ru` | `UpdateSettings` binding (settings dialog) |
+
+Card scale and back shadow are not settings. Game and deck `Create` / `Update` take them (a game as `*style.Style`, a deck as `style.Override`) and reject a scale outside 0.1–10 with `ErrBadCardScale` ([ADR 029](https://github.com/HardDie/DeckBuilder/blob/master/docs/architecture/029-card-style-per-game.md)). A deck save writes its style to every copy of the deck in the game (same id, name, and image link).
 
 Holds `repositorySettings` from `internal/repositories/settings`.
 

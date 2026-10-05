@@ -22,6 +22,7 @@ Scenarios for **behavior that exists in this repository**. Keep numbering stable
 | UC-14 | Convert older games to WebP | `internal/services/migration` | Implemented | [system/uc-14-image-migration.md](system/uc-14-image-migration.md) |
 | UC-15 | Show game import progress | `internal/services/game` | Implemented | [catalog/uc-15-import-progress.md](catalog/uc-15-import-progress.md) |
 | UC-16 | Clear rendered images | `internal/render/compose` | Implemented | [generate/uc-16-clear-render-results.md](generate/uc-16-clear-render-results.md) |
+| UC-17 | Set card scale and back shadow | `internal/entities/style` | Implemented | [catalog/uc-17-card-style.md](catalog/uc-17-card-style.md) |
 
 ## Layout
 

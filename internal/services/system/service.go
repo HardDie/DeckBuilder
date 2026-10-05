@@ -3,7 +3,6 @@ package system
 import (
 	"log/slog"
 
-	"github.com/HardDie/DeckBuilder/internal/apperr"
 	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
 	"github.com/HardDie/DeckBuilder/internal/repositories"
 	repositoriesSettings "github.com/HardDie/DeckBuilder/internal/repositories/settings"
@@ -32,9 +31,6 @@ func (s *system) GetSettings() (*entitiesSettings.Settings, error) {
 }
 
 func (s *system) UpdateSettings(req UpdateSettingsRequest) (*entitiesSettings.Settings, error) {
-	if !entitiesSettings.ValidCardScale(req.CardScale) {
-		return nil, apperr.ErrBadCardScale
-	}
 	set, err := s.GetSettings()
 	if err != nil {
 		return nil, err
@@ -44,16 +40,13 @@ func (s *system) UpdateSettings(req UpdateSettingsRequest) (*entitiesSettings.Se
 	case "en", "ru":
 		updated.Lang = req.Lang
 	}
-	updated.EnableBackShadow = req.EnableBackShadow
-	updated.CardScale = req.CardScale
 	if entitiesSettings.ValidLogLevel(req.LogLevel) {
 		updated.LogLevel = req.LogLevel
 	}
 	if updated == *set {
 		return set, nil
 	}
-	slog.Info("update settings", "lang", updated.Lang, "back_shadow", updated.EnableBackShadow,
-		"card_scale", updated.CardScale, "log_level", updated.LogLevel)
+	slog.Info("update settings", "lang", updated.Lang, "log_level", updated.LogLevel)
 	if err := s.repositorySettings.Save(&updated); err != nil {
 		return nil, err
 	}

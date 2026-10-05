@@ -1,6 +1,7 @@
 package game
 
 import (
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"io"
 
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
@@ -29,6 +30,7 @@ type CreateRequest struct {
 	Description string
 	Image       string
 	ImageFile   []byte
+	Style       style.Override
 }
 
 type UpdateRequest struct {
@@ -36,6 +38,7 @@ type UpdateRequest struct {
 	Description string
 	Image       string
 	ImageFile   []byte
+	Style       style.Override
 }
 
 // ImportProgress is how much of an archive is written: files and their bytes.

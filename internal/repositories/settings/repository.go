@@ -34,22 +34,14 @@ func (r *settings) Get() (*entitiesSettings.Settings, error) {
 	}
 	resp := info.Data
 	return &entitiesSettings.Settings{
-		Lang:             resp.Lang,
-		EnableBackShadow: resp.EnableBackShadow,
-		CardScale:        resp.CardSize.ScaleX,
-		LogLevel:         resp.LogLevel,
+		Lang:     resp.Lang,
+		LogLevel: resp.LogLevel,
 	}, nil
 }
 
 func (r *settings) Save(req *entitiesSettings.Settings) error {
 	return r.set(&model{
-		Lang:             req.Lang,
-		EnableBackShadow: req.EnableBackShadow,
-		CardSize: cardSize{
-			ScaleX: req.CardScale,
-			ScaleY: 1,
-			ScaleZ: req.CardScale,
-		},
+		Lang:     req.Lang,
 		LogLevel: req.LogLevel,
 	})
 }

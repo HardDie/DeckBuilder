@@ -15,10 +15,12 @@ import (
 )
 
 // Deck is one deck's raw image bytes, in card order.
+// Shadow darkens the back in the hidden cell.
 type Deck struct {
-	ID    string
-	Back  []byte
-	Faces [][]byte
+	ID     string
+	Back   []byte
+	Faces  [][]byte
+	Shadow bool
 }
 
 // ImageError is a deck whose first face has no readable image header,
@@ -70,7 +72,7 @@ const backVersion = 1
 // The cell comes from the first face. Later pages keep that cell.
 // A sheet is named <deck>_<page>_<hash>.jpg. The hash covers everything drawn on it,
 // so an unchanged page keeps its name across renders and can be reused.
-func Pages(dir string, decks []Deck, scale int, shadow bool) ([]Page, []File, error) {
+func Pages(dir string, decks []Deck, scale int) ([]Page, []File, error) {
 	var pages []Page
 	var backs []File
 	for _, deck := range decks {
@@ -88,7 +90,7 @@ func Pages(dir string, decks []Deck, scale int, shadow bool) ([]Page, []File, er
 		var faces [][]byte
 		flush := func() {
 			cols, rows := grid(len(faces) + 1)
-			sum := pageHash(faces, deck.Back, cellW, cellH, cols, rows, shadow)
+			sum := pageHash(faces, deck.Back, cellW, cellH, cols, rows, deck.Shadow)
 			name := fmt.Sprintf("%s_%d_%016x.jpg", deck.ID, index, sum)
 			pages = append(pages, Page{
 				DeckID:    deck.ID,
@@ -101,7 +103,7 @@ func Pages(dir string, decks []Deck, scale int, shadow bool) ([]Page, []File, er
 				Rows:      rows,
 				SheetPath: fs.PathToAbsolutePath(filepath.Join(dir, name)),
 				BackPath:  backPath,
-				Shadow:    shadow,
+				Shadow:    deck.Shadow,
 			})
 		}
 		for _, face := range deck.Faces {

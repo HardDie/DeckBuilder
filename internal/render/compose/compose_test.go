@@ -13,7 +13,7 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	"github.com/HardDie/DeckBuilder/internal/config"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/compose"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/fake"
@@ -27,7 +27,7 @@ func TestGenerateUnknownGame(t *testing.T) {
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
 	w := &fake.World{GameID: "raid", GameName: "Raid"}
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("missing", compose.GenerateGameRequest{})
 	if err == nil {
 		t.Fatal("expected missing game")
@@ -62,7 +62,7 @@ func TestGenerateWritesGameFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := raidWorld()
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func runReport(t *testing.T, w *fake.World) {
 	dir := t.TempDir()
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -136,7 +136,7 @@ func TestGenerateRejectsOverlap(t *testing.T) {
 	cfg.SetDataPath(dir)
 	w := raidWorld()
 	gate := gateTTS{Speech: fake.Speech{World: w}, release: make(chan struct{})}
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, gate)
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, gate)
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
@@ -184,7 +184,7 @@ func TestGenerateStop(t *testing.T) {
 	cfg, dir := newCfg(t)
 	w := raidWorld()
 	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
@@ -241,7 +241,7 @@ func TestGenerateRecoversPanic(t *testing.T) {
 	w := raidWorld()
 	tts := panicTTS{Speech: fake.Speech{World: w}, armed: &atomic.Bool{}}
 	tts.armed.Store(true)
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, tts)
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, tts)
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	if err := gen.GenerateGame("raid", req); err != nil {
@@ -264,7 +264,7 @@ func TestGenerateReleasesAfterError(t *testing.T) {
 	cfg.SetDataPath(dir)
 	w := raidWorld()
 	face := w.Collections[0].Decks[0].Cards[0].Face
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	// Fails before the goroutine starts.
@@ -303,11 +303,10 @@ func waitFile(t *testing.T, path string) {
 func raidWorld() *fake.World {
 	face := solidWebP(8, 12, color.RGBA{R: 180, A: 255})
 	back := solidWebP(8, 12, color.RGBA{B: 180, A: 255})
-	cfg := entitiesSettings.Default()
 	return &fake.World{
 		GameID:   "raid",
 		GameName: "Raid",
-		Settings: cfg,
+		Style:    style.Default(),
 		Collections: []*fake.Coll{{
 			ID: "base",
 			Decks: []*fake.Deck{{
@@ -371,7 +370,7 @@ func TestGenerateNeedsWebP(t *testing.T) {
 	cfg := config.Get("")
 	cfg.SetDataPath(t.TempDir())
 	progress.Reset()
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if !errors.Is(err, apperr.ErrImagesNotConverted) {
 		t.Fatalf("got %v, want ErrImagesNotConverted", err)
@@ -394,7 +393,7 @@ func TestClearResults(t *testing.T) {
 	cfg, dir := newCfg(t)
 	w := raidWorld()
 	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
-	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w})
+	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name", Scale: 1}
 
 	// Nothing rendered yet: nothing to free.

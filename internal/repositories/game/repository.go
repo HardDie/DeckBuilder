@@ -11,6 +11,7 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/repositories"
 	"github.com/HardDie/DeckBuilder/internal/utils"
 )
@@ -154,6 +155,7 @@ func toEntity(info repositories.FolderInfo, imageErr error) *entitiesGame.Game {
 		CreatedAt:   createdAt,
 		UpdatedAt:   updatedAt,
 		ImageFormat: info.Data.ImageFormat,
+		Style:       style.Default().Apply(info.Data.Style()),
 		ImageError:  imageErr,
 	}
 }

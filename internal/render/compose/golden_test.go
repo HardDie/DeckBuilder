@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/HardDie/DeckBuilder/internal/config"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/images/webp"
 	"github.com/HardDie/DeckBuilder/internal/render/compose"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/fake"
@@ -22,7 +22,7 @@ import (
 // One game "Raid", one collection "base", two decks.
 // Bandits has one card (count 1), so the JSON emits a Card.
 // Crew has Ada (count 2) and Bo (count 1), so the JSON emits a Deck.
-// Back shadow is on. TTS card scale is 1.25, 1.5, 1.75. Request scale is 1.
+// The game has back shadow on and TTS card scale 1.25. Request scale is 1.
 // Deck order is by name, so Bandits precedes Crew.
 //
 // JSON goldens replace the results directory with RESULT and the clock
@@ -76,13 +76,10 @@ func loadFixture(t *testing.T) *fake.World {
 		}
 		return stored
 	}
-	cfg := entitiesSettings.Default()
-	cfg.EnableBackShadow = true
-	cfg.CardScale = 1.25
 	return &fake.World{
 		GameID:   "raid",
 		GameName: "Raid",
-		Settings: cfg,
+		Style:    style.Style{CardScale: 1.25, BackShadow: true},
 		Collections: []*fake.Coll{{
 			ID:   "base",
 			Name: "Base",
@@ -109,7 +106,7 @@ func run(t *testing.T, data string, w *fake.World) {
 	t.Helper()
 	cfg := config.Get("test")
 	cfg.SetDataPath(data)
-	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Systems{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
+	err := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, fake.Speech{World: w}).
 		GenerateGame("raid", compose.GenerateGameRequest{SortOrder: "name", Scale: 1})
 	if err != nil {
 		t.Fatal(err)

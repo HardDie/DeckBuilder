@@ -23,9 +23,9 @@ func TestPagesNamesAndCell(t *testing.T) {
 	back := webpBytes(t, 8, 12, color.RGBA{B: 80, A: 255})
 	dir := t.TempDir()
 	pages, backs, err := layout.Pages(dir, []layout.Deck{
-		{ID: "bandits", Back: back, Faces: [][]byte{face}},
+		{ID: "bandits", Back: back, Faces: [][]byte{face}, Shadow: true},
 		{ID: "crew", Back: back, Faces: [][]byte{face, face}},
-	}, 1, true)
+	}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestPagesNamesAndCell(t *testing.T) {
 	if pages[0].CellW != 8 || pages[0].CellH != 12 || pages[0].Cols != 2 || pages[0].Rows != 2 {
 		t.Fatalf("cell %dx%d grid %dx%d", pages[0].CellW, pages[0].CellH, pages[0].Cols, pages[0].Rows)
 	}
-	if !pages[0].Shadow || !bytes.Equal(backs[0].Body, back) {
+	if !pages[0].Shadow || pages[1].Shadow || !bytes.Equal(backs[0].Body, back) {
 		t.Fatal("back bytes or shadow")
 	}
 }
@@ -55,7 +55,7 @@ func TestPagesSecondPageKeepsCell(t *testing.T) {
 	for i := range faces {
 		faces[i] = face
 	}
-	pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "pile", Back: face, Faces: faces}}, 1, false)
+	pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "pile", Back: face, Faces: faces}}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func cell(t *testing.T, raw []byte, scale int) (int, int) {
 	t.Helper()
 	pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{
 		ID: "d", Back: raw, Faces: [][]byte{raw},
-	}}, scale, false)
+	}}, scale)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestPagesNameFollowsContent(t *testing.T) {
 
 	name := func(faces [][]byte, back []byte, scale int, shadow bool) string {
 		t.Helper()
-		pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Back: back, Faces: faces}}, scale, shadow)
+		pages, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Back: back, Faces: faces, Shadow: shadow}}, scale)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -178,7 +178,7 @@ func TestPagesReadsOnlyWebP(t *testing.T) {
 		"gif":          encode(func(b *bytes.Buffer) error { return gif.Encode(b, image.NewPaletted(img.Rect, palette.Plan9), nil) }),
 		"not an image": []byte("not an image"),
 	} {
-		_, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Faces: [][]byte{raw}}}, 1, false)
+		_, _, err := layout.Pages(t.TempDir(), []layout.Deck{{ID: "crew", Faces: [][]byte{raw}}}, 1)
 		var imageErr *layout.ImageError
 		if !errors.As(err, &imageErr) || imageErr.DeckID != "crew" {
 			t.Errorf("%s: err %v, want an ImageError for deck crew", name, err)

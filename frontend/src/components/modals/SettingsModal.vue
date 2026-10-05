@@ -10,22 +10,6 @@
       label-width="auto"
       :disabled="!isLoaded"
     >
-      <n-form-item label="Card scale:">
-        <n-input-number
-          v-model:value="form.card_scale"
-          :min="minScale"
-          :max="maxScale"
-          :step="0.1"
-          :precision="2"
-        />
-      </n-form-item>
-      <div class="settings-modal__hint">
-        Size of rendered cards and decks in Tabletop Simulator. 1 is the default size.
-      </div>
-      <n-form-item label="Back shadow:">
-        <n-switch v-model:value="form.enable_back_shadow" />
-      </n-form-item>
-      <div class="settings-modal__hint">Darkens the card back on the sheet.</div>
       <n-form-item label="Log level:">
         <n-select
           v-model:value="form.log_level"
@@ -61,9 +45,6 @@ import { useDialog } from 'naive-ui'
 import { useToast } from 'vue-toastification'
 import { useSystemStore } from '@/stores/system'
 
-// Same limits as entities/settings (MinCardScale, MaxCardScale).
-const minScale = 0.1
-const maxScale = 10
 // Same values as entities/settings (LogLevel*), lowest first.
 const logLevels = [
   { label: 'Debug', value: 'debug' },
@@ -93,7 +74,7 @@ const isModalModel = computed({
 })
 
 const isLoaded = ref(false)
-const form = reactive({ card_scale: 1, enable_back_shadow: false, log_level: 'info' })
+const form = reactive({ log_level: 'info' })
 
 watch(
   () => props.show,
@@ -105,8 +86,6 @@ watch(
     systemStore
       .fetchSettings()
       .then(settings => {
-        form.card_scale = settings.card_scale
-        form.enable_back_shadow = settings.enable_back_shadow
         form.log_level = settings.log_level
         isLoaded.value = true
       })
@@ -153,15 +132,8 @@ const onSave = () => {
   if (!isLoaded.value) {
     return
   }
-  const scale = form.card_scale
-  if (typeof scale !== 'number' || scale < minScale || scale > maxScale) {
-    toast.error(`Card scale must be between ${minScale} and ${maxScale}`)
-    return
-  }
   systemStore
     .saveSettings({
-      card_scale: scale,
-      enable_back_shadow: form.enable_back_shadow,
       log_level: form.log_level,
     })
     .then(() => {

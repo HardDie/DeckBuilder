@@ -76,6 +76,8 @@ export namespace catalog {
 	    imageFile: number[];
 	    count: number;
 	    variables: Record<string, string>;
+	    cardScale?: number;
+	    backShadow?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new WriteRequest(source);
@@ -89,6 +91,8 @@ export namespace catalog {
 	        this.imageFile = source["imageFile"];
 	        this.count = source["count"];
 	        this.variables = source["variables"];
+	        this.cardScale = source["cardScale"];
+	        this.backShadow = source["backShadow"];
 	    }
 	}
 
@@ -294,6 +298,8 @@ export namespace dto {
 	    description: string;
 	    image: string;
 	    cachedImage?: string;
+	    cardScale?: number;
+	    backShadow?: boolean;
 	    createdAt: string;
 	    updatedAt: string;
 	    hasImage: boolean;
@@ -310,6 +316,8 @@ export namespace dto {
 	        this.description = source["description"];
 	        this.image = source["image"];
 	        this.cachedImage = source["cachedImage"];
+	        this.cardScale = source["cardScale"];
+	        this.backShadow = source["backShadow"];
 	        this.createdAt = source["createdAt"];
 	        this.updatedAt = source["updatedAt"];
 	        this.hasImage = source["hasImage"];
@@ -341,6 +349,8 @@ export namespace dto {
 	    image: string;
 	    cachedImage?: string;
 	    imageFormat: string;
+	    cardScale: number;
+	    backShadow: boolean;
 	    createdAt: string;
 	    updatedAt: string;
 	
@@ -356,6 +366,8 @@ export namespace dto {
 	        this.image = source["image"];
 	        this.cachedImage = source["cachedImage"];
 	        this.imageFormat = source["imageFormat"];
+	        this.cardScale = source["cardScale"];
+	        this.backShadow = source["backShadow"];
 	        this.createdAt = source["createdAt"];
 	        this.updatedAt = source["updatedAt"];
 	    }
@@ -589,8 +601,6 @@ export namespace dto {
 	
 	export class Settings {
 	    lang: string;
-	    enable_back_shadow: boolean;
-	    card_scale: number;
 	    log_level: string;
 	
 	    static createFrom(source: any = {}) {
@@ -600,8 +610,6 @@ export namespace dto {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.lang = source["lang"];
-	        this.enable_back_shadow = source["enable_back_shadow"];
-	        this.card_scale = source["card_scale"];
 	        this.log_level = source["log_level"];
 	    }
 	}
@@ -1096,8 +1104,6 @@ export namespace system {
 	}
 	export class UpdateSettingsRequest {
 	    lang: string;
-	    enable_back_shadow: boolean;
-	    card_scale: number;
 	    log_level: string;
 	
 	    static createFrom(source: any = {}) {
@@ -1107,8 +1113,6 @@ export namespace system {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.lang = source["lang"];
-	        this.enable_back_shadow = source["enable_back_shadow"];
-	        this.card_scale = source["card_scale"];
 	        this.log_level = source["log_level"];
 	    }
 	}

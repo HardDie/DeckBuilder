@@ -13,6 +13,7 @@ import (
 	entitiesCollection "github.com/HardDie/DeckBuilder/internal/entities/collection"
 	entitiesDeck "github.com/HardDie/DeckBuilder/internal/entities/deck"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/utils"
 )
 
@@ -23,6 +24,10 @@ type WriteRequest struct {
 	ImageFile   []byte            `json:"imageFile"`
 	Count       int               `json:"count"`
 	Variables   map[string]string `json:"variables"`
+	// CardScale and BackShadow are the style (ADR 029). Games and decks only.
+	// For a deck, null follows the game. For a game, null is the default (scale 1, no shadow).
+	CardScale  *float64 `json:"cardScale"`
+	BackShadow *bool    `json:"backShadow"`
 }
 
 func (r WriteRequest) ImageBytes() []byte {
@@ -30,6 +35,17 @@ func (r WriteRequest) ImageBytes() []byte {
 		return nil
 	}
 	return r.ImageFile
+}
+
+// Style is the style of a write: the fields it sets.
+func (r WriteRequest) Style() style.Override {
+	return style.Override{CardScale: r.CardScale, BackShadow: r.BackShadow}
+}
+
+// GameStyle is the style of a game write; a null field is its default.
+func (r WriteRequest) GameStyle() *style.Style {
+	s := style.Default().Apply(r.Style())
+	return &s
 }
 
 func GameDTO(cfg config.Config, item entitiesGame.Game) dto.Game {
@@ -40,6 +56,8 @@ func GameDTO(cfg config.Config, item entitiesGame.Game) dto.Game {
 		Image:       item.Image,
 		CachedImage: fmt.Sprintf(cfg.GameImagePath+"?%s", item.ID, utils.HashForTime(&item.UpdatedAt)),
 		ImageFormat: item.ImageFormat,
+		CardScale:   item.Style.CardScale,
+		BackShadow:  item.Style.BackShadow,
 		CreatedAt:   formatTimestamp(item.CreatedAt),
 		UpdatedAt:   formatTimestamp(item.UpdatedAt),
 	}
@@ -64,6 +82,8 @@ func DeckDTO(cfg config.Config, item entitiesDeck.Deck) dto.Deck {
 		Description:       item.Description,
 		Image:             item.Image,
 		CachedImage:       fmt.Sprintf(cfg.DeckImagePath+"?%s", item.GameID, item.CollectionID, item.ID, utils.HashForTime(&item.UpdatedAt)),
+		CardScale:         item.Style.CardScale,
+		BackShadow:        item.Style.BackShadow,
 		HasImage:          item.HasImage,
 		CardsMissingImage: item.CardsMissingImage,
 		CreatedAt:         formatTimestamp(item.CreatedAt),

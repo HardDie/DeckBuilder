@@ -1,6 +1,10 @@
 package deck
 
-import "time"
+import (
+	"time"
+
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
+)
 
 type Deck struct {
 	ID          string
@@ -9,6 +13,9 @@ type Deck struct {
 	Image       string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	// Style overrides the game's card scale and back shadow; a nil field follows the game (ADR 029).
+	// Every copy of the deck in the game holds the same overrides.
+	Style style.Override
 
 	// Dynamic fields
 

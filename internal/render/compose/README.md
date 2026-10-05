@@ -48,15 +48,14 @@ Decisions behind this: [ADR 018](../../../docs/architecture/018-generation-progr
 `wire` builds the runner once and stores it as `compose.Generator`:
 
 ```go
-compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceSystem, serviceMigration, serviceTTS)
+compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceMigration, serviceTTS)
 ```
 
 | `New` argument | Used for |
 |---|---|
 | `cfg` | `Results()`; the game folder is `Results()/<gameID>`. |
-| `serviceGame` | `Item` loads the game. |
+| `serviceGame` | `Item` loads the game and its card scale and back shadow. |
 | `serviceCollection`, `serviceDeck`, `serviceCard` | `List` while walking the catalog; deck and card `GetImage`, card `Item` inside `Prepare`. |
-| `serviceSystem` | `GetSettings`: shadow on/off and the TTS card scale. |
 | `serviceTTS` | `SendToTTS` receives the game bag at the end. |
 
 The window calls `bindings/generator.Game(gameID, sortOrder, scale)`. It turns a scale below 1 into 1 and calls `GenerateGame` with a `GenerateGameRequest`:
@@ -71,8 +70,8 @@ The window calls `bindings/generator.Game(gameID, sortOrder, scale)`. It turns a
 These steps run before the call returns. Any error here goes straight back to the window. An error in steps 1–3 changes no file.
 
 1. Take the "running" flag (`atomic.Bool`, compare-and-swap). If it is taken: `ErrRenderInProgress`.
-2. Read settings. Load the game; an unknown id fails here.
-3. `catalog.Collect` lists every collection, deck, and card.
+2. Load the game; an unknown id fails here.
+3. `catalog.Collect` lists every collection, deck, and card, and resolves each deck's style (ADR 029).
 4. Remove files lying directly in `result/` (left by versions before per-game folders).
 5. Create `result/<gameID>/` if it is missing. Nothing inside it is deleted.
 6. `progress.Begin`: status `in_progress`, 0%.

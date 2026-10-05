@@ -8,6 +8,7 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/apperr"
 	entitiesDeck "github.com/HardDie/DeckBuilder/internal/entities/deck"
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"github.com/HardDie/DeckBuilder/internal/repositories"
 	"github.com/HardDie/DeckBuilder/internal/utils"
 )
@@ -83,29 +84,45 @@ func (r *deck) GetImage(gameID, collectionID, deckID string) ([]byte, string, er
 // GetAllDecksInGame lists the decks of every collection in the game.
 // Decks with the same name and image URL are listed once.
 func (r *deck) GetAllDecksInGame(gameID string) ([]*entitiesDeck.Deck, error) {
+	all, err := r.GetEveryDeckInGame(gameID)
+	if err != nil {
+		return nil, err
+	}
+	type key struct{ name, image string }
+	seen := make(map[key]struct{})
+	decks := make([]*entitiesDeck.Deck, 0)
+	for _, d := range all {
+		k := key{d.Name, d.Image}
+		if _, ok := seen[k]; ok {
+			continue
+		}
+		seen[k] = struct{}{}
+		decks = append(decks, d)
+	}
+	return decks, nil
+}
+
+// GetEveryDeckInGame lists the decks of every collection in the game, copies included.
+func (r *deck) GetEveryDeckInGame(gameID string) ([]*entitiesDeck.Deck, error) {
 	list, err := r.db.List(r.gamesPath, gameID)
 	if err != nil {
 		return nil, repositories.MapFsentry(err, repositories.FsentrySentinels{})
 	}
-
-	type key struct{ name, image string }
-	seen := make(map[key]struct{})
 	decks := make([]*entitiesDeck.Deck, 0)
 	for _, collectionID := range list.Folders {
 		collectionDecks, err := r.GetAll(gameID, collectionID)
 		if err != nil {
 			return nil, err
 		}
-		for _, d := range collectionDecks {
-			k := key{d.Name, d.Image}
-			if _, ok := seen[k]; ok {
-				continue
-			}
-			seen[k] = struct{}{}
-			decks = append(decks, d)
-		}
+		decks = append(decks, collectionDecks...)
 	}
 	return decks, nil
+}
+
+// SetStyle stores the deck's style overrides; a nil field follows the game.
+func (r *deck) SetStyle(gameID, collectionID, deckID string, o style.Override) error {
+	_, err := r.folder.SetStyle([]string{gameID, collectionID}, deckID, o)
+	return err
 }
 
 func (r *deck) toEntity(info repositories.FolderInfo, gameID, collectionID string, imageErr error) *entitiesDeck.Deck {
@@ -117,6 +134,7 @@ func (r *deck) toEntity(info repositories.FolderInfo, gameID, collectionID strin
 		Image:             info.Data.Image.String(),
 		CreatedAt:         createdAt,
 		UpdatedAt:         updatedAt,
+		Style:             info.Data.Style(),
 		GameID:            gameID,
 		CollectionID:      collectionID,
 		HasImage:          r.folder.HasImage([]string{gameID, collectionID}, info.ID),

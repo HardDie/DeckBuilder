@@ -11,7 +11,6 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
-	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
 	servicesCard "github.com/HardDie/DeckBuilder/internal/services/card"
 	"github.com/HardDie/DeckBuilder/internal/tts_entity"
@@ -42,7 +41,6 @@ func Build(
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
 	pages []Page,
-	cfg *entitiesSettings.Settings,
 	cards servicesCard.Card,
 ) (Document, error) {
 	byKey := make(map[string]Page, len(pages))
@@ -58,8 +56,9 @@ func Build(
 	for _, deckInfo := range order {
 		cardsInDeck := decks[deckInfo]
 		commonIndex++
+		transform := cardTransform(deckInfo.Style.CardScale)
 
-		deck := newDeck(deckInfo.Name, cfg)
+		deck := tts_entity.NewDeck(deckInfo.Name, transform)
 		index := 1
 		filled := 0
 		pageInfo := byKey[deckInfo.ID+"_"+strconv.Itoa(index)]
@@ -86,7 +85,7 @@ func Build(
 				prevCollectionDeck = card.CollectionID + deckInfo.ID
 				putDeck(collectionBags, prevCollection, deck)
 				prevCollection = card.CollectionID
-				deck = newDeck(deckInfo.Name, cfg)
+				deck = tts_entity.NewDeck(deckInfo.Name, transform)
 				deck.CustomDeck[index+deckIDOffset] = deckDescription
 			}
 
@@ -106,7 +105,7 @@ func Build(
 				filled-1,
 				cardItem.Variables,
 				deckDescription,
-				cardTransform(cfg),
+				transform,
 			)
 			for i := 0; i < cardItem.Count; i++ {
 				deck.AddCard(cardObject)
@@ -131,16 +130,12 @@ func Build(
 	}, nil
 }
 
-func newDeck(name string, cfg *entitiesSettings.Settings) tts_entity.DeckObject {
-	return tts_entity.NewDeck(name, cardTransform(cfg))
-}
-
 // cardTransform scales width (X) and length (Z) like TTS does; thickness (Y) stays 1.
-func cardTransform(cfg *entitiesSettings.Settings) tts_entity.Transform {
+func cardTransform(scale float64) tts_entity.Transform {
 	return tts_entity.Transform{
-		ScaleX: cfg.CardScale,
+		ScaleX: scale,
 		ScaleY: 1,
-		ScaleZ: cfg.CardScale,
+		ScaleZ: scale,
 	}
 }
 

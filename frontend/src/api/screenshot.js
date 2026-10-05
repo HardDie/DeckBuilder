@@ -10,6 +10,8 @@ const games = [
     description: '',
     cachedImage: asset('game-cover.png'),
     imageFormat: 'webp',
+    cardScale: 1.5,
+    backShadow: true,
   },
 ]
 
@@ -46,6 +48,7 @@ const decks = [
     name: 'Monster',
     description: '',
     cachedImage: asset('deck-monster.png'),
+    cardScale: 2,
   },
   {
     id: 'treasure',
@@ -126,6 +129,9 @@ const decksApi = {
   read(requestData) {
     return one(decks, requestData.deckId || requestData.id)
   },
+  deckSuggestions() {
+    return listOf(decks)
+  },
 }
 
 const cardsApi = {
@@ -158,7 +164,7 @@ export default {
   system: {
     getSettings: () =>
       Promise.resolve({
-        data: { lang: 'en', enable_back_shadow: false, card_scale: 1, log_level: 'info' },
+        data: { lang: 'en', log_level: 'info' },
       }),
     updateSettings: idle,
     checkStatus: () => Promise.resolve({ data: { status: 'empty', progress: 0 } }),
