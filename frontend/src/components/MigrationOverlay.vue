@@ -17,7 +17,7 @@
         DeckBuilder now stores every image as WebP. These games were made by an older version, so
         their images are converted once:
       </p>
-      <ul class="overlay__list">
+      <ul class="migration__list">
         <li
           v-for="game in pending"
           :key="game.id"
@@ -64,7 +64,7 @@
     <template v-else>
       <p
         v-if="status.stopped"
-        class="overlay__warning"
+        class="migration__warning"
       >
         Stopped. Games that were not finished keep their old images and cannot be rendered until
         they are converted; this dialog offers them again at the next start.
@@ -82,15 +82,15 @@
       </p>
       <template v-if="status.backupBytes > 0">
         <p>The original images ({{ megabytes(status.backupBytes) }}) are kept in:</p>
-        <p class="overlay__path">{{ status.backupDir }}</p>
+        <p class="migration__path">{{ status.backupDir }}</p>
         <p>Check your games, then delete that folder yourself to free the space.</p>
       </template>
       <template v-if="status.failed.length">
-        <p class="overlay__warning">
+        <p class="migration__warning">
           These images could not be converted. Their files are unchanged, but their games cannot be
           rendered until the images are replaced:
         </p>
-        <ul class="overlay__list">
+        <ul class="migration__list">
           <li
             v-for="(f, i) in status.failed"
             :key="`f${i}`"
@@ -101,10 +101,10 @@
         </ul>
       </template>
       <template v-if="status.skipped.length">
-        <p class="overlay__warning">
+        <p class="migration__warning">
           Not enough free disk space for these games. Free some space and restart the app:
         </p>
-        <ul class="overlay__list">
+        <ul class="migration__list">
           <li
             v-for="(s, i) in status.skipped"
             :key="`s${i}`"
@@ -242,3 +242,22 @@ watch(step, value => {
   }
 })
 </script>
+
+<style scoped lang="scss">
+.migration {
+  &__list {
+    margin: 0 0 10px;
+    padding-left: 20px;
+  }
+
+  &__path {
+    font-family: monospace;
+    word-break: break-all;
+    user-select: text;
+  }
+
+  &__warning {
+    color: #a3341f;
+  }
+}
+</style>

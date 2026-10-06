@@ -130,7 +130,7 @@ const onImport = () => {
   }
 }
 </script>
-<style lang="scss">
+<style scoped lang="scss">
 .import-modal {
   padding: 5% 10%;
   height: 100%;

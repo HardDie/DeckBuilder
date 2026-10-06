@@ -4,7 +4,7 @@
   </div>
 </template>
 
-<style lang="scss">
+<style scoped lang="scss">
 .page-content {
   background-color: #e3ded6;
   flex: 1 1 0;

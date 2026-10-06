@@ -473,7 +473,7 @@ const onAdd = () => {
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .add-modal {
   height: 100%;
   display: grid;
@@ -529,15 +529,6 @@ const onAdd = () => {
     background-color: #138b44;
     border: 2px #138b44 solid;
     border-radius: 20px;
-  }
-}
-
-.n-image-preview-toolbar {
-  //Remove rotate buttons
-  i:nth-child(1),
-  i:nth-child(2) {
-    width: 100px;
-    display: none;
   }
 }
 </style>

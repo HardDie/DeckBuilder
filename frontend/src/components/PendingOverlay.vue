@@ -44,7 +44,7 @@ const poll = usePoll(() =>
 onMounted(poll.start)
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .pending-spinner {
   z-index: 999;
   position: absolute;

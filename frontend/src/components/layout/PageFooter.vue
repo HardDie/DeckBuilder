@@ -18,7 +18,7 @@ const systemStore = useSystemStore()
 const itemsStore = useItemsStore()
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .page-footer {
   background: #e3ded6;
   padding: 0 10px;

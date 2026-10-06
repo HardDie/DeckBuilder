@@ -51,7 +51,7 @@ const onDuplicate = () => {
   emit('submit', saveName.value)
 }
 </script>
-<style lang="scss">
+<style scoped lang="scss">
 .duplicate-modal {
   padding: 10px;
   display: flex;

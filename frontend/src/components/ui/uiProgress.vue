@@ -11,7 +11,7 @@
   />
   <p
     v-if="detail"
-    class="overlay__muted"
+    class="progress__detail"
   >
     {{ detail }}
   </p>
@@ -32,3 +32,10 @@ defineProps({
   },
 })
 </script>
+
+<style scoped lang="scss">
+.progress__detail {
+  color: #5a5348;
+  font-size: 12px;
+}
+</style>

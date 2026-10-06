@@ -93,7 +93,7 @@ const onModalClick = e => {
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .modal {
   position: absolute;
   display: flex;

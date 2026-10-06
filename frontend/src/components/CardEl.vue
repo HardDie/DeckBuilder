@@ -228,7 +228,7 @@ const onCardClick = () => {
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .img-wrap {
   position: relative;
 

@@ -103,7 +103,7 @@ const onReplace = () => {
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .replace-modal {
   padding: 5% 10%;
   height: 100%;

@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .page-header {
   display: flex;
   align-items: center;
@@ -291,12 +291,13 @@ onBeforeUnmount(() => {
     white-space: normal;
   }
 
-  .n-breadcrumb-item:last-child .n-breadcrumb-item__link {
+  // naive-ui renders these inside n-breadcrumb-item, out of this component's scope.
+  :deep(.n-breadcrumb-item:last-child .n-breadcrumb-item__link) {
     font-weight: bold;
   }
 
-  .n-breadcrumb-item__link,
-  .n-breadcrumb-item__separator {
+  :deep(.n-breadcrumb-item__link),
+  :deep(.n-breadcrumb-item__separator) {
     color: #e3ded6 !important;
   }
 }

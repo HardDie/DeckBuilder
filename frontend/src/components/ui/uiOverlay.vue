@@ -37,7 +37,7 @@ onMounted(() => window.addEventListener('keydown', blockKeys, true))
 onBeforeUnmount(() => window.removeEventListener('keydown', blockKeys, true))
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .overlay {
   position: fixed;
   inset: 0;
@@ -72,26 +72,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', blockKeys, true))
     &:last-child {
       padding-bottom: 20px;
     }
-  }
-
-  &__list {
-    margin: 0 0 10px;
-    padding-left: 20px;
-  }
-
-  &__path {
-    font-family: monospace;
-    word-break: break-all;
-    user-select: text;
-  }
-
-  &__warning {
-    color: #a3341f;
-  }
-
-  &__muted {
-    color: #5a5348;
-    font-size: 12px;
   }
 
   &__buttons {

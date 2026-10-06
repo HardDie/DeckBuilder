@@ -127,6 +127,10 @@ Frontend:
    2. Otherwise Vue only warns in the console, and the tag renders as nothing.
 5. Vite 8 needs Node 20.19+ or 22.12+; CI uses 22.
    1. `yarn build` lints (`vite-plugin-eslint2`, `build: true`) and fails on an error.
+6. Component styles are `<style scoped>`.
+   1. `App.vue` holds only page-wide rules: body and scrollbars.
+   2. naive-ui internals are styled through `:deep()`.
+   3. A class used by two components lives in each one, not in a shared global block.
 
 ## Product scope
 

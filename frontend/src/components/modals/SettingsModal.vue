@@ -144,7 +144,7 @@ const onSave = () => {
 }
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .settings-modal {
   padding: 20px;
 
