@@ -1,12 +1,15 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import eslint from 'vite-plugin-eslint'
-const fs = require('fs')
-const path = require('path')
+import eslint from 'vite-plugin-eslint2'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
 
 // Serves docs/wiki/images/foursouls for the screenshot script (?screenshot=1).
 function screenshotAssets() {
-  const root = path.resolve(__dirname, '../docs/wiki/images/foursouls')
+  const root = path.resolve(here, '../docs/wiki/images/foursouls')
   return {
     name: 'screenshot-assets',
     configureServer(server) {
@@ -29,7 +32,8 @@ function screenshotAssets() {
 }
 
 export default defineConfig({
-  plugins: [vue(), eslint(), screenshotAssets()],
+  // build: true, so `yarn build` (and CI) fails on a lint error, as it did before.
+  plugins: [vue(), eslint({ build: true }), screenshotAssets()],
   server: {
     proxy: {
       '/api': {
@@ -41,10 +45,12 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(here, './src'),
     },
   },
   build: {
     outDir: 'dist',
+    // One chunk is fine: the window loads it from the binary, not over a network.
+    chunkSizeWarningLimit: 1000,
   },
 })

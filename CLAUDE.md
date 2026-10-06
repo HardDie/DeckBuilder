@@ -125,6 +125,8 @@ Frontend:
 4. naive-ui components are registered one by one in `frontend/src/main.js`.
    1. A new `<n-…>` tag must be added there.
    2. Otherwise Vue only warns in the console, and the tag renders as nothing.
+5. Vite 8 needs Node 20.19+ or 22.12+; CI uses 22.
+   1. `yarn build` lints (`vite-plugin-eslint2`, `build: true`) and fails on an error.
 
 ## Product scope
 
