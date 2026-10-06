@@ -39,10 +39,6 @@ Holds `repositorySettings` from `internal/repositories/settings`.
 
 Depends on game/collection/deck/card **services** plus system (settings) and TTS. Do not start a second generate; progress is a process singleton.
 
-## `search`
-
-`RecursiveSearch(sort, search, gameID, collectionID)` walks services according to how many ids are set (all games vs one game vs one collection). Used by the search binding.
-
 ## `replace`
 
 | Method | Behavior |

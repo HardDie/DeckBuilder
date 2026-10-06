@@ -26,8 +26,6 @@ JSON the GUI sees. Same catalog fields plus `CachedImage` (API URL for `<img src
 Catalog `createdAt` / `updatedAt` are RFC3339 strings.
 Binding list results carry `network.Meta` with `total` (and `cardsTotal` where relevant).
 
-Recursive search DTO nests filtered games/collections/decks/cards.
-
 Do not add fsentry envelopes (`id`/`data`/`createdAt` at the store layer) to DTOs.
 
 ## `internal/tts_entity`

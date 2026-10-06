@@ -12,7 +12,6 @@ Scenarios for **behavior that exists in this repository**. Keep numbering stable
 | UC-04 | Manage cards, variables, and count | `internal/services/card` | Implemented | [catalog/uc-04-manage-card.md](catalog/uc-04-manage-card.md) |
 | UC-05 | Serve an entity image | `internal/servers` | Implemented | [catalog/uc-05-serve-image.md](catalog/uc-05-serve-image.md) |
 | UC-06 | Duplicate, export, and import a game | `internal/services/game` | Implemented | [catalog/uc-06-duplicate-export-import.md](catalog/uc-06-duplicate-export-import.md) |
-| UC-07 | Recursive search | `internal/services/search` | Implemented | [search/uc-07-recursive-search.md](search/uc-07-recursive-search.md) |
 | UC-08 | Generate TTS sheets and JSON | `internal/render/compose` | Implemented | [generate/uc-08-generate-game.md](generate/uc-08-generate-game.md) |
 | UC-09 | Poll generate progress | `internal/render/progress` | Implemented | [generate/uc-09-poll-status.md](generate/uc-09-poll-status.md) |
 | UC-10 | Spawn last generate in TTS | `internal/services/tts` | Implemented | [generate/uc-10-tts-spawn.md](generate/uc-10-tts-spawn.md) |
@@ -30,7 +29,6 @@ Scenarios for **behavior that exists in this repository**. Keep numbering stable
 docs/use-cases/
 ├── INDEX.md
 ├── catalog/
-├── search/
 ├── generate/
 ├── replace/
 └── system/

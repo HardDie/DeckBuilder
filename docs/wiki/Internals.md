@@ -72,7 +72,7 @@ Details: [Entities and DTOs](Entities-and-DTOs).
 
 ## Bindings and the window
 
-`main.go` starts Wails and the loopback server. `bindings/` is one package per area the window calls: game, collection, deck, card, system, search, generator, replace. A binding maps GUI fields onto a service call and returns the DTO envelope.
+`main.go` starts Wails and the loopback server. `bindings/` is one package per area the window calls: game, collection, deck, card, system, generator, replace. A binding maps GUI fields onto a service call and returns the DTO envelope.
 
 Details: [Cmd and tools](Cmd-and-tools).
 

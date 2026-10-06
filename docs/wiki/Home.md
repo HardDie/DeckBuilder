@@ -24,7 +24,7 @@ These pages are the field notes. [Internals](Internals) is the map.
 | [Config](Config) | Paths, generate limits, `Games()` vs `gamesPath` |
 | [API](API) | Image and TTS routes |
 | [Servers](Servers) | HTTP adapters |
-| [Services](Services) | Rules: catalog, generate, search, replace, system, TTS |
+| [Services](Services) | Rules: catalog, generate, replace, system, TTS |
 | [Repositories](Repositories) | Images, zip, config paths |
 | [DB](DB) | fsentry mapping, fields, methods, callers |
 | [Entities and DTOs](Entities-and-DTOs) | Domain vs GUI JSON vs TTS JSON |

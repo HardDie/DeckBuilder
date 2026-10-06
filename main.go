@@ -24,7 +24,6 @@ import (
 	bindingsGenerator "github.com/HardDie/DeckBuilder/bindings/generator"
 	bindingsMigration "github.com/HardDie/DeckBuilder/bindings/migration"
 	bindingsReplace "github.com/HardDie/DeckBuilder/bindings/replace"
-	bindingsSearch "github.com/HardDie/DeckBuilder/bindings/search"
 	bindingsSystem "github.com/HardDie/DeckBuilder/bindings/system"
 	"github.com/HardDie/DeckBuilder/internal/servers"
 	"github.com/HardDie/DeckBuilder/pkg/version"
@@ -61,7 +60,6 @@ func main() {
 	decks := deck.New(cfg, backend.deck)
 	cards := card.New(cfg, backend.card)
 	systems := bindingsSystem.New(cfg, backend.system)
-	searches := bindingsSearch.New(backend.search)
 	generators := bindingsGenerator.New(backend.generator)
 	replaces := bindingsReplace.New(backend.replace)
 	migrations := bindingsMigration.New(backend.migration)
@@ -99,7 +97,6 @@ func main() {
 			decks,
 			cards,
 			systems,
-			searches,
 			generators,
 			replaces,
 			migrations,

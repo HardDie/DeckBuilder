@@ -159,7 +159,7 @@ Must have:
    2. Import shows a progress dialog (`ImportOverlay`, UC-15).
       1. It polls `Game.ImportStatus`; fsentry reports each file written.
 7. Duplicate a game.
-8. Recursive search across the tree.
+8. Search filters the list on screen by name (`List` with `search`).
 9. Replace local `file://` image paths in generated JSON with hosted URLs.
 10. Optional TTS spawn after generate, via the External Editor port.
 11. Settings persist in the fsentry store.
@@ -252,7 +252,7 @@ Process:
 UI calls:
 1. Catalog verbs are Wails bindings in `bindings/<area>`, not REST.
    1. Game (with export and import), collection, deck, card.
-   2. System, search, generator, replace, migration.
+   2. System, generator, replace, migration.
 2. One binding struct per pane.
 3. Bindings map DTOs from `internal/dto` to services.
 4. DTO timestamps are RFC3339 strings.

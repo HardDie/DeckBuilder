@@ -40,4 +40,5 @@ Games, collections, and decks use **string ids** (fsentry folder ids derived fro
 
 ### Neutral
 
-* Recursive search returns typed id tuples (`dto.RecursiveSearch`) rather than flattening the tree into one entity type.
+
+* None.

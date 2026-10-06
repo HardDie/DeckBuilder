@@ -24,7 +24,6 @@ import (
 	servicesGame "github.com/HardDie/DeckBuilder/internal/services/game"
 	servicesMigration "github.com/HardDie/DeckBuilder/internal/services/migration"
 	servicesReplace "github.com/HardDie/DeckBuilder/internal/services/replace"
-	servicesSearch "github.com/HardDie/DeckBuilder/internal/services/search"
 	servicesSystem "github.com/HardDie/DeckBuilder/internal/services/system"
 	servicesTTS "github.com/HardDie/DeckBuilder/internal/services/tts"
 	"github.com/HardDie/DeckBuilder/pkg/logger"
@@ -38,7 +37,6 @@ type services struct {
 	card       servicesCard.Card
 	system     servicesSystem.System
 	tts        servicesTTS.TTS
-	search     servicesSearch.Search
 	generator  compose.Generator
 	replace    servicesReplace.Replace
 	migration  servicesMigration.Migration
@@ -103,7 +101,6 @@ func wire(version string) *services {
 	serviceMigration := servicesMigration.New(cfg, repositoryGame, repositoriesGameImages.New(cfg, db))
 	serviceGenerator := compose.New(cfg, serviceGame, serviceCollection, serviceDeck, serviceCard, serviceMigration, serviceTTS)
 	serviceReplace := servicesReplace.New(serviceTTS)
-	serviceSearch := servicesSearch.New(serviceGame, serviceCollection, serviceDeck, serviceCard)
 
 	return &services{
 		cfg:        cfg,
@@ -113,7 +110,6 @@ func wire(version string) *services {
 		card:       serviceCard,
 		system:     serviceSystem,
 		tts:        serviceTTS,
-		search:     serviceSearch,
 		generator:  serviceGenerator,
 		replace:    serviceReplace,
 		migration:  serviceMigration,

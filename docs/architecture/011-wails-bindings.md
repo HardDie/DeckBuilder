@@ -31,11 +31,10 @@ Migrated desktop verbs (HTTP routes removed; Wails only):
 * `bindings/deck.Deck`: `List` / `ListAllUnique` / `Create` / `Read` / `Update` / `Delete`
 * `bindings/card.Card`: `List` / `Create` / `Read` / `Update` / `Delete`
 * `bindings/system.System`: `GetSettings` / `UpdateSettings` / `Status` / `GetVersion`
-* `bindings/search.Search`: `Root` / `Game` / `Collection`
 * `bindings/generator.Generator`: `Game`
 * `bindings/replace.Replace`: `Prepare` / `Replace`
 
-`app.go` is window lifecycle only. Shared write fields and DTO/`cachedImage` mapping live in `bindings/catalog`. `wire` exposes config, catalog services, the system service, the search service, and the generator service. `cachedImage` URLs still point at `/api/.../image`. Binding errors are toasted in the Vue API layer (`withBindingError` in `frontend/src/api/wails.js`).
+`app.go` is window lifecycle only. Shared write fields and DTO/`cachedImage` mapping live in `bindings/catalog`. `wire` exposes config, catalog services, the system service, and the generator service. `cachedImage` URLs still point at `/api/.../image`. Binding errors are toasted in the Vue API layer (`withBindingError` in `frontend/src/api/wails.js`).
 
 Images and TTS stay on HTTP. Catalog CRUD is Wails only.
 
@@ -67,4 +66,4 @@ This supersedes ADR 010’s rule that bindings are not the catalog API. ADR 010 
 * Images and TTS `WebRequest.get` stay on HTTP.
 * Image reads stay the `cachedImage` URL ([ADR 012](012-card-image-urls.md)).
 * System settings, status, and version left HTTP.
-* Recursive search left HTTP.
+* Recursive search left HTTP, then was removed: the window never called it.
