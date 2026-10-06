@@ -138,6 +138,9 @@ Frontend:
 8. Card images in lists load lazily ([ADR 012](docs/architecture/012-card-image-urls.md)).
    1. Until it loads, the `<img>` in `CardEl` keeps a box (`boxStyle`).
    2. Without it, lazy loading silently loads every image.
+9. A list has one right-click menu, in `MainView`; `CardEl` only reports the right-click.
+   1. Keep popups out of each card: a 300-card deck opened in 123 ms with them, 57 ms without.
+   2. The description tooltip exists only on cards that have a description.
 
 ## Product scope
 

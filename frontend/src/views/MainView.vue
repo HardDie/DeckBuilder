@@ -40,7 +40,7 @@
       @on-settings="isSettingsModal = true"
     />
     <page-content ref="contentRef">
-      <transition-group name="slide-fade">
+      <transition name="slide-fade">
         <div
           v-if="items.length && !itemsStore.isItemsLoading"
           class="main__list"
@@ -56,22 +56,15 @@
             :missing-image="item.hasImage === false"
             :warning="imageWarning(item)"
             :clickable="mainStore.itemType !== 'cards'"
-            :with-export="mainStore.itemType === 'games'"
-            :with-duplicate="mainStore.itemType === 'games'"
-            :with-render="mainStore.itemType === 'games'"
             :with-double-click="mainStore.itemType === 'cards'"
             :box="imageBox"
             @card-click="onItemClick"
-            @on-export="onExport"
-            @on-duplicate="openDuplicateModal"
-            @on-render="onGenerate"
-            @on-edit="openAddModal"
-            @on-delete="onDeleteItem"
+            @on-context-menu="openMenu"
             @on-double-click="openAddModal"
             @image-size="onImageSize"
           />
         </div>
-      </transition-group>
+      </transition>
       <div
         v-if="!items.length && !isItemsLoading"
         class="empty-filler"
@@ -79,6 +72,16 @@
         There is no items
       </div>
     </page-content>
+    <n-dropdown
+      placement="bottom-start"
+      trigger="manual"
+      :x="menu.x"
+      :y="menu.y"
+      :options="menuOptions"
+      :show="menu.show"
+      :on-clickoutside="closeMenu"
+      @select="onMenuSelect"
+    />
     <page-footer />
     <render-overlay
       v-if="renderName !== null"
@@ -293,6 +296,51 @@ const childLevel = {
   games: { name: 'collections', param: 'gameId' },
   collections: { name: 'decks', param: 'collectionId' },
   decks: { name: 'cards', param: 'deckId' },
+}
+
+// One right-click menu for the whole list; menu.id is the card it is open for.
+// Games also export, duplicate, and render.
+const menu = ref({ show: false, id: '', x: 0, y: 0 })
+
+const menuOptions = computed(() => {
+  const isGame = mainStore.itemType === 'games'
+  return [
+    { label: 'Change', key: 'change' },
+    ...(isGame
+      ? [
+          { label: 'Export', key: 'export' },
+          { label: 'Duplicate', key: 'duplicate' },
+          { label: 'Render', key: 'render' },
+        ]
+      : []),
+    { label: 'Delete', key: 'delete' },
+  ]
+})
+
+const openMenu = (id, e) => {
+  menu.value = { show: true, id, x: e.clientX, y: e.clientY }
+}
+
+// A click on another card's image does not close the menu: when it is a right
+// click, openMenu moves the menu to that card.
+const closeMenu = e => {
+  if (e?.button === 2 && e.target?.closest?.('.card .img')) {
+    return
+  }
+  menu.value.show = false
+}
+
+const menuActions = {
+  change: openAddModal,
+  export: onExport,
+  duplicate: openDuplicateModal,
+  render: onGenerate,
+  delete: onDeleteItem,
+}
+
+const onMenuSelect = key => {
+  closeMenu()
+  menuActions[key](menu.value.id)
 }
 
 // imageBox is the size of the first image that loaded in this list. Images in

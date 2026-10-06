@@ -1,64 +1,49 @@
 <template>
-  <div :class="['card', { 'card--hover': props.clickable }]">
-    <n-tooltip
-      trigger="hover"
-      placement="bottom"
-      :delay="1000"
-      :disabled="!propsRef.description.value"
-    >
-      <template #trigger>
-        <div class="img-wrap">
-          <img
-            ref="cardImg"
-            class="img"
-            loading="lazy"
-            decoding="async"
-            :style="boxStyle"
-            :src="propsRef.missingImage.value ? noImageSrc : propsRef.img.value"
-            :alt="propsRef.name.value"
-            @load="onImageLoad"
-            @contextmenu="onRightClick"
-            @click="onCardClick"
-          />
-          <n-tooltip
-            v-if="propsRef.warning.value"
-            trigger="hover"
-            placement="top"
-          >
-            <template #trigger>
-              <n-icon
-                class="img-wrap__warning"
-                size="28"
-                color="#e0a000"
-              >
-                <warning-amber-round />
-              </n-icon>
-            </template>
-            <span>{{ propsRef.warning.value }}</span>
-          </n-tooltip>
-        </div>
-      </template>
-      <span>{{ propsRef.description.value }}</span>
-    </n-tooltip>
+  <div :class="['card', { 'card--hover': clickable }]">
+    <maybe-tooltip :text="description">
+      <div class="img-wrap">
+        <img
+          class="img"
+          loading="lazy"
+          decoding="async"
+          :style="boxStyle"
+          :src="missingImage ? noImageSrc : img"
+          :alt="name"
+          @load="onImageLoad"
+          @contextmenu.prevent="emit('on-context-menu', id, $event)"
+          @click="clickable && emit('card-click', id)"
+          @dblclick="withDoubleClick && emit('on-double-click', id)"
+        />
+        <n-tooltip
+          v-if="warning"
+          trigger="hover"
+          placement="top"
+        >
+          <template #trigger>
+            <n-icon
+              class="img-wrap__warning"
+              size="28"
+              color="#e0a000"
+            >
+              <warning-amber-round />
+            </n-icon>
+          </template>
+          <span>{{ warning }}</span>
+        </n-tooltip>
+      </div>
+    </maybe-tooltip>
     <div class="label">
-      <span class="label__name">{{ propsRef.name.value }}</span>
+      <span class="label__name">{{ name }}</span>
       <span class="label__count">{{ cardCount }}</span>
     </div>
-    <n-dropdown
-      placement="bottom-start"
-      trigger="manual"
-      :x="xRef"
-      :y="yRef"
-      :options="options"
-      :show="showDropdownRef"
-      :on-clickoutside="onClickOutside"
-      @select="handleSelect"
-    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, toRefs, onMounted, onBeforeUnmount } from 'vue'
+// One item in a list. The right-click menu is MainView's: a list has one menu,
+// not one per card (on-context-menu says which card and where).
+import { computed, h, ref } from 'vue'
+import { NTooltip } from 'naive-ui'
 import { WarningAmberRound } from '@vicons/material'
 
 // Shown instead of a broken image when a deck or card has no image yet.
@@ -71,16 +56,19 @@ const noImageSrc =
       '</svg>',
   )
 
-const emit = defineEmits([
-  'image-size',
-  'card-click',
-  'on-edit',
-  'on-delete',
-  'on-export',
-  'on-render',
-  'on-duplicate',
-  'on-double-click',
-])
+// MaybeTooltip shows the description on hover. A card without one gets no
+// tooltip component at all: a long list builds far fewer components.
+const MaybeTooltip = (props, { slots }) =>
+  props.text
+    ? h(
+        NTooltip,
+        { trigger: 'hover', placement: 'bottom', delay: 1000 },
+        { trigger: slots.default, default: () => h('span', props.text) },
+      )
+    : slots.default()
+MaybeTooltip.props = ['text']
+
+const emit = defineEmits(['image-size', 'card-click', 'on-context-menu', 'on-double-click'])
 
 const props = defineProps({
   name: {
@@ -98,18 +86,6 @@ const props = defineProps({
   id: {
     type: String,
     required: true,
-  },
-  withExport: {
-    type: Boolean,
-    default: false,
-  },
-  withDuplicate: {
-    type: Boolean,
-    default: false,
-  },
-  withRender: {
-    type: Boolean,
-    default: false,
   },
   withDoubleClick: {
     type: Boolean,
@@ -141,26 +117,6 @@ const props = defineProps({
   },
 })
 
-const onDoubleClick = () => {
-  emit('on-double-click', propsRef.id.value)
-}
-
-onMounted(() => {
-  if (!propsRef.withDoubleClick.value) {
-    return
-  }
-  cardImg.value.addEventListener('dblclick', onDoubleClick)
-})
-
-onBeforeUnmount(() => {
-  if (!propsRef.withDoubleClick.value) {
-    return
-  }
-  cardImg.value.removeEventListener('dblclick', onDoubleClick)
-})
-
-const cardImg = ref(null)
-
 // A lazy image has no size until it loads. Without a box, every unloaded card
 // is 0 px tall and "in view", so all of them load at once. Once loaded, the
 // image takes its own size again (up to 205 px wide).
@@ -184,81 +140,7 @@ const onImageLoad = e => {
   }
 }
 
-const propsRef = toRefs(props)
-
-const cardCount = computed(() => (propsRef.count.value > 1 ? ` x${propsRef.count.value}` : ''))
-
-// context menu
-const showDropdownRef = ref(false)
-const xRef = ref(0)
-const yRef = ref(0)
-
-const options = computed(() => {
-  const optionsArr = [
-    {
-      label: 'Change',
-      key: 'change',
-    },
-  ]
-  if (propsRef.withExport.value) {
-    optionsArr.push({
-      label: 'Export',
-      key: 'export',
-    })
-  }
-  if (propsRef.withDuplicate.value) {
-    optionsArr.push({
-      label: 'Duplicate',
-      key: 'duplicate',
-    })
-  }
-  if (propsRef.withRender.value) {
-    optionsArr.push({
-      label: 'Render',
-      key: 'render',
-    })
-  }
-  optionsArr.push({
-    label: 'Delete',
-    key: 'delete',
-  })
-  return optionsArr
-})
-
-const onRightClick = e => {
-  e.preventDefault()
-  showDropdownRef.value = true
-  xRef.value = e.clientX
-  yRef.value = e.clientY
-}
-const onClickOutside = () => {
-  showDropdownRef.value = false
-}
-
-const handleSelect = key => {
-  if (key === 'change') {
-    emit('on-edit', propsRef.id.value)
-  }
-  if (key === 'delete') {
-    emit('on-delete', propsRef.id.value)
-  }
-  if (key === 'export') {
-    emit('on-export', propsRef.id.value)
-  }
-  if (key === 'duplicate') {
-    emit('on-duplicate', propsRef.id.value)
-  }
-  if (key === 'render') {
-    emit('on-render', propsRef.id.value)
-  }
-  showDropdownRef.value = false
-}
-
-const onCardClick = () => {
-  if (props.clickable) {
-    emit('card-click', propsRef.id.value)
-  }
-}
+const cardCount = computed(() => (props.count > 1 ? ` x${props.count}` : ''))
 </script>
 
 <style scoped lang="scss">
