@@ -15,6 +15,7 @@ import {
   NIcon,
   NInput,
   NInputNumber,
+  NMessageProvider,
   NProgress,
   NSelect,
   NSpin,
@@ -27,8 +28,6 @@ import {
   NUploadDragger,
 } from 'naive-ui'
 import { createPinia } from 'pinia'
-import Toast from 'vue-toastification'
-import 'vue-toastification/dist/index.css'
 // Roboto ships inside the binary. Only bold is used; Cyrillic covers Russian names.
 import '@fontsource/roboto/latin-700'
 import '@fontsource/roboto/latin-ext-700'
@@ -54,6 +53,7 @@ const naive = create({
     NIcon,
     NInput,
     NInputNumber,
+    NMessageProvider,
     NProgress,
     NSelect,
     NSpin,
@@ -69,4 +69,4 @@ const naive = create({
 
 const pinia = createPinia()
 
-createApp(App).use(router).use(naive).use(pinia).use(Toast).mount('#app')
+createApp(App).use(router).use(naive).use(pinia).mount('#app')

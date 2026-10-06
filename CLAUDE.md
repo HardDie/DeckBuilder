@@ -131,6 +131,9 @@ Frontend:
    1. `App.vue` holds only page-wide rules: body and scrollbars.
    2. naive-ui internals are styled through `:deep()`.
    3. A class used by two components lives in each one, not in a shared global block.
+7. Toasts go through `notify` (`frontend/src/notify.js`), on naive-ui messages.
+   1. It works outside components too, so `api/wails.js` toasts binding errors.
+   2. `NotifyHost` in `App.vue` hands it the message API.
 
 ## Product scope
 

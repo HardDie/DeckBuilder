@@ -1,4 +1,4 @@
-import { useToast } from 'vue-toastification'
+import { notify } from '@/notify'
 
 // withBindingError shows a binding error as a toast and rethrows it.
 // A successful result with `warning` (e.g. an image that was not saved) shows a warning toast.
@@ -6,14 +6,13 @@ export function withBindingError(promise) {
   return promise
     .then(result => {
       if (result?.warning) {
-        useToast().warning(result.warning)
+        notify.warning(result.warning)
       }
       return result
     })
     .catch(err => {
-      const toast = useToast()
       const message = typeof err === 'string' ? err : err?.message || 'Unknown error'
-      toast.error(message)
+      notify.error(message)
       throw err
     })
 }

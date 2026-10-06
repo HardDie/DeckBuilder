@@ -42,7 +42,7 @@
 import UiModal from '@/components/ui/uiModal.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useDialog } from 'naive-ui'
-import { useToast } from 'vue-toastification'
+import { notify } from '@/notify'
 import { useSystemStore } from '@/stores/system'
 
 // Same values as entities/settings (LogLevel*), lowest first.
@@ -62,7 +62,6 @@ const props = defineProps({
 })
 
 const systemStore = useSystemStore()
-const toast = useToast()
 
 const isModalModel = computed({
   get() {
@@ -118,7 +117,7 @@ const onClearResults = () => {
       systemStore
         .clearResults()
         .then(size => {
-          toast.success(size > 0 ? `Freed ${formatSize(size)}` : 'Nothing to clear')
+          notify.success(size > 0 ? `Freed ${formatSize(size)}` : 'Nothing to clear')
         })
         .catch(() => {})
         .finally(() => {
@@ -137,7 +136,7 @@ const onSave = () => {
       log_level: form.log_level,
     })
     .then(() => {
-      toast.success('Settings saved')
+      notify.success('Settings saved')
       isModalModel.value = false
     })
     .catch(() => {})

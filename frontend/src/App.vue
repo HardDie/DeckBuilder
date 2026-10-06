@@ -1,8 +1,15 @@
 <template>
-  <n-dialog-provider>
-    <router-view :key="route.path" />
-    <migration-overlay />
-  </n-dialog-provider>
+  <n-message-provider
+    placement="top-right"
+    keep-alive-on-hover
+    :max="5"
+  >
+    <notify-host />
+    <n-dialog-provider>
+      <router-view :key="route.path" />
+      <migration-overlay />
+    </n-dialog-provider>
+  </n-message-provider>
 </template>
 
 <script setup>
@@ -10,6 +17,7 @@ import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSystemStore } from '@/stores/system'
 import MigrationOverlay from '@/components/MigrationOverlay.vue'
+import NotifyHost from '@/components/NotifyHost.vue'
 
 const systemStore = useSystemStore()
 const route = useRoute()

@@ -32,7 +32,7 @@
 // Stop lets the sheet being drawn finish; the sheets drawn so far are kept and
 // the next render reuses them, so stopping loses no work.
 import { onMounted, ref } from 'vue'
-import { useToast } from 'vue-toastification'
+import { notify } from '@/notify'
 import api from '@/api'
 import { pollMs, usePoll } from '@/composables/progress'
 import { useSystemStore } from '@/stores/system'
@@ -67,13 +67,13 @@ const poll = usePoll(() =>
     }
     poll.stop()
     if (res.status === 'stopped') {
-      useToast().info('Render stopped. The next render reuses the sheets already drawn.')
+      notify.info('Render stopped. The next render reuses the sheets already drawn.')
       emit('finished')
       return
     }
     // A render that failed after it started: say why (the details are in the log).
     if (res.status === 'error') {
-      useToast().error(res.message || 'Render failed.')
+      notify.error(res.message || 'Render failed.')
       emit('finished')
       return
     }

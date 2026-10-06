@@ -139,10 +139,9 @@ import { ArchiveOutlined } from '@vicons/material'
 import api from '@/api'
 import { base64ToBlob } from '@/api/wails'
 import { useRoute } from 'vue-router'
-import { useToast } from 'vue-toastification'
+import { notify } from '@/notify'
 
 const route = useRoute()
-const toast = useToast()
 
 const emit = defineEmits(['update:show', 'submit'])
 const props = defineProps({
@@ -448,7 +447,7 @@ const onAdd = () => {
   const usesShadow = hasStyle.value && shadowEditable.value
   const scale = form.cardScale
   if (usesScale && (typeof scale !== 'number' || scale < minScale || scale > maxScale)) {
-    toast.error(`Card scale must be between ${minScale} and ${maxScale}`)
+    notify.error(`Card scale must be between ${minScale} and ${maxScale}`)
     return
   }
   const variables = form.variables.reduce((acc, cur) => {
