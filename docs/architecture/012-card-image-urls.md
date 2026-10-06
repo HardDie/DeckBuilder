@@ -91,3 +91,13 @@ Use option 3.
 
 1. ADR 011 still stands for catalog verbs.
 2. This record covers the image read path only.
+3. `Cache-Control` on image responses does nothing in the Wails window.
+   1. Measured 2026-10-06 in the macOS build, a 40-card deck, three visits.
+   2. Without it, WebKit already reuses images within a session: visits 2 and 3 load 0.
+   3. With it, nothing is kept across restarts: each start loads all 40 again.
+   4. Not added. Windows and Linux were not measured.
+4. Card images load lazily (`loading="lazy"`, `decoding="async"` in `CardEl`).
+   1. Same deck: 12 images load on open, the rest while scrolling.
+   2. Until it loads, the `<img>` keeps a box: the first loaded image's size, else 205×288.
+   3. Without that box, unloaded images are 0 px tall, and all of them load at once.
+   4. Once loaded, an image takes its own size again, up to 205 px wide.

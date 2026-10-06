@@ -60,6 +60,7 @@
             :with-duplicate="mainStore.itemType === 'games'"
             :with-render="mainStore.itemType === 'games'"
             :with-double-click="mainStore.itemType === 'cards'"
+            :box="imageBox"
             @card-click="onItemClick"
             @on-export="onExport"
             @on-duplicate="openDuplicateModal"
@@ -67,6 +68,7 @@
             @on-edit="openAddModal"
             @on-delete="onDeleteItem"
             @on-double-click="openAddModal"
+            @image-size="onImageSize"
           />
         </div>
       </transition-group>
@@ -291,6 +293,17 @@ const childLevel = {
   games: { name: 'collections', param: 'gameId' },
   collections: { name: 'decks', param: 'collectionId' },
   decks: { name: 'cards', param: 'deckId' },
+}
+
+// imageBox is the size of the first image that loaded in this list. Images in
+// one list are usually the same size, so the cards still loading take it.
+// The view is rebuilt on every navigation, so each list starts without one.
+const imageBox = ref(null)
+
+const onImageSize = ({ width, height }) => {
+  if (!imageBox.value && width && height) {
+    imageBox.value = { width: Math.min(width, 205), ratio: width / height }
+  }
 }
 
 const onItemClick = id => {

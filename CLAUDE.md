@@ -134,6 +134,9 @@ Frontend:
 7. Toasts go through `notify` (`frontend/src/notify.js`), on naive-ui messages.
    1. It works outside components too, so `api/wails.js` toasts binding errors.
    2. `NotifyHost` in `App.vue` hands it the message API.
+8. Card images in lists load lazily ([ADR 012](docs/architecture/012-card-image-urls.md)).
+   1. Until it loads, the `<img>` in `CardEl` keeps a box (`boxStyle`).
+   2. Without it, lazy loading silently loads every image.
 
 ## Product scope
 

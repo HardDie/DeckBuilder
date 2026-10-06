@@ -11,9 +11,12 @@
           <img
             ref="cardImg"
             class="img"
-            rel="preload"
+            loading="lazy"
+            decoding="async"
+            :style="boxStyle"
             :src="propsRef.missingImage.value ? noImageSrc : propsRef.img.value"
             :alt="propsRef.name.value"
+            @load="onImageLoad"
             @contextmenu="onRightClick"
             @click="onCardClick"
           />
@@ -69,6 +72,7 @@ const noImageSrc =
   )
 
 const emit = defineEmits([
+  'image-size',
   'card-click',
   'on-edit',
   'on-delete',
@@ -129,6 +133,12 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // box is the size an image takes until it loads: { width, ratio }.
+  // MainView passes the first loaded image's size; until then, a card.
+  box: {
+    type: Object,
+    default: null,
+  },
 })
 
 const onDoubleClick = () => {
@@ -150,6 +160,29 @@ onBeforeUnmount(() => {
 })
 
 const cardImg = ref(null)
+
+// A lazy image has no size until it loads. Without a box, every unloaded card
+// is 0 px tall and "in view", so all of them load at once. Once loaded, the
+// image takes its own size again (up to 205 px wide).
+const defaultBox = { width: 205, ratio: 205 / 288 }
+const loaded = ref(false)
+
+const boxStyle = computed(() => {
+  if (loaded.value) {
+    return null
+  }
+  const box = props.box || defaultBox
+  return { width: `${box.width}px`, aspectRatio: box.ratio }
+})
+
+// onImageLoad reports a real image's size, so MainView can size the cards
+// still loading. The "No image" placeholder is not a real image.
+const onImageLoad = e => {
+  loaded.value = true
+  if (!props.missingImage) {
+    emit('image-size', { width: e.target.naturalWidth, height: e.target.naturalHeight })
+  }
+}
 
 const propsRef = toRefs(props)
 
@@ -241,6 +274,7 @@ const onCardClick = () => {
 }
 
 .img {
+  // Until it loads, boxStyle gives the image a size (see onImageLoad).
   max-width: 205px;
   border: 2px #138b44 solid;
   border-radius: 8px;
