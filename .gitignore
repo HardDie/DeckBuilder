@@ -5,6 +5,7 @@
 /build/third_party
 /build/go-optimized
 /frontend/dist/*
+/frontend/.eslintcache
 !/frontend/dist/.gitkeep
 /frontend/node_modules
 /scripts/screenshots/node_modules

@@ -17,6 +17,12 @@ const (
 	downloadTimeout = 120 * time.Second
 	// maxImageBytes caps one downloaded image.
 	maxImageBytes = 100 << 20
+	// userAgent is the latest Firefox (157, released 2026-09-29), not Go's
+	// "Go-http-client/1.1": some sites refuse that one outright.
+	// It does not get past bot checks such as Cloudflare's challenge.
+	userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:157.0) Gecko/20100101 Firefox/157.0"
+	// saveInBrowser is what to do when a site lets only web browsers download.
+	saveInBrowser = "Save the image in your browser and add it as a file"
 )
 
 var downloadClient = &http.Client{Timeout: downloadTimeout}
@@ -35,7 +41,13 @@ func download(client *http.Client, source string, limit int64) ([]byte, error) {
 	}
 
 	// GET request for image
-	resp, err := client.Get(imageURL.String())
+	req, err := http.NewRequest(http.MethodGet, imageURL.String(), nil)
+	if err != nil {
+		slog.Warn("image link is not a URL", "url", source, "err", err)
+		return nil, apperr.ErrDownloadBadURL
+	}
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := client.Do(req)
 	if err != nil {
 		slog.Warn("image download failed", "url", source, "err", err)
 		if isTimeout(err) {
@@ -51,7 +63,8 @@ func download(client *http.Client, source string, limit int64) ([]byte, error) {
 
 	// Bad response
 	if resp.StatusCode != http.StatusOK {
-		return nil, apperr.Withf(apperr.ErrDownloadFailed, "the image could not be downloaded: the server answered %d", resp.StatusCode)
+		slog.Warn("image download refused", "url", source, "status", resp.StatusCode)
+		return nil, statusError(resp)
 	}
 
 	tooLarge := apperr.Withf(apperr.ErrImageTooLarge, "image is larger than %d MB", limit>>20)
@@ -75,6 +88,22 @@ func download(client *http.Client, source string, limit int64) ([]byte, error) {
 		return nil, tooLarge
 	}
 	return data, nil
+}
+
+// statusError explains an answer other than 200 OK.
+// A site that refuses apps but not browsers gets a hint to save the image by hand.
+func statusError(resp *http.Response) error {
+	switch {
+	case resp.Header.Get("Cf-Mitigated") == "challenge":
+		// Cloudflare wants a browser to run its check first.
+		return apperr.With(apperr.ErrDownloadFailed,
+			"the image could not be downloaded: this site lets only web browsers download it. "+saveInBrowser)
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
+		return apperr.Withf(apperr.ErrDownloadFailed,
+			"the image could not be downloaded: the site refused it (server answered %d). "+saveInBrowser, resp.StatusCode)
+	default:
+		return apperr.Withf(apperr.ErrDownloadFailed, "the image could not be downloaded: the server answered %d", resp.StatusCode)
+	}
 }
 
 func isTimeout(err error) bool {

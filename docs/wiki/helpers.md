@@ -13,7 +13,7 @@ The errors the app can explain to the user. Each has a clear message and one kin
 
 ## `internal/network`
 
-JSON envelope `{ data, meta, error }`: `ResponseError` for the loopback HTTP routes, `Meta` for binding list results. Image download: `DownloadBytes` (timeout, size cap) and `DownloadProgress`.
+JSON envelope `{ data, meta, error }`: `ResponseError` for the loopback HTTP routes, `Meta` for binding list results. Image download: `DownloadBytes` (timeout, size cap) and `DownloadProgress`. It sends the latest Firefox `User-Agent`, since some sites refuse Go's default; bump it in `download.go` now and then. A 401, a 403, or a Cloudflare challenge (`Cf-Mitigated: challenge`) tells the user to save the image in a browser and add it as a file.
 
 ## `pkg/logger`
 

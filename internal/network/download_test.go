@@ -47,6 +47,34 @@ func TestDownload(t *testing.T) {
 			errText: "server answered 404",
 		},
 		{
+			name: "cloudflare_challenge",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Cf-Mitigated", "challenge")
+				w.WriteHeader(http.StatusForbidden)
+			},
+			wantErr: apperr.ErrDownloadFailed,
+			errText: "lets only web browsers download it. Save the image in your browser",
+		},
+		{
+			name: "forbidden",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusForbidden)
+			},
+			wantErr: apperr.ErrDownloadFailed,
+			errText: "the site refused it (server answered 403). Save the image in your browser",
+		},
+		{
+			name: "browser_user_agent",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				if !strings.Contains(r.UserAgent(), "Firefox/") {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+				_, _ = w.Write([]byte("image"))
+			},
+			want: "image",
+		},
+		{
 			name: "content_length_over_limit",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(strings.Repeat("x", limit+1)))
