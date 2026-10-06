@@ -1,7 +1,7 @@
 <template>
   <div
     class="main"
-    oncontextmenu="return false;"
+    oncontextmenu="return false"
   >
     <add-modal
       v-model:show="isAddModal"

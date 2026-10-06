@@ -1,5 +1,0 @@
-*.config.js
-*.config.mjs
-/dist/
-/wailsjs/
-node_modules

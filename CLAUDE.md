@@ -125,8 +125,9 @@ Frontend:
 4. naive-ui components are registered one by one in `frontend/src/main.js`.
    1. A new `<n-…>` tag must be added there.
    2. Otherwise Vue only warns in the console, and the tag renders as nothing.
-5. Vite 8 needs Node 20.19+ or 22.12+; CI uses 22.
+5. Vite 8 and ESLint 10 need Node 20.19+ or 22.13+; CI uses 22.
    1. `yarn build` lints (`vite-plugin-eslint2`, `build: true`) and fails on an error.
+   2. Lint config: `frontend/eslint.config.mjs` (flat config); Prettier 3 runs as an ESLint rule.
 6. Component styles are `<style scoped>`.
    1. `App.vue` holds only page-wide rules: body and scrollbars.
    2. naive-ui internals are styled through `:deep()`.
