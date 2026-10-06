@@ -8,6 +8,7 @@
       ref="modal"
       class="modal"
       tabindex="0"
+      @keydown.capture="onKeyDownCapture"
       @keydown="onKeyDown"
       @click="onModalClick"
     >
@@ -78,10 +79,27 @@ watch(isShow, val => {
   }
 })
 
+// Escape closes the dialog and Enter saves it, unless a control inside uses the
+// key: Escape closes an open select menu, Enter picks a select option or starts
+// a new line in a text area.
+// menuOpen is read in the capture phase, before the select handles the key and
+// closes its menu.
+let menuOpen = false
+
+const onKeyDownCapture = e => {
+  menuOpen = Boolean(e.target.closest?.('.n-base-selection--active'))
+}
+
 const onKeyDown = e => {
   if (e.code === 'Escape') {
-    isShow.value = false
+    if (!menuOpen) {
+      isShow.value = false
+    }
   } else if (e.code === 'Enter' && !e.shiftKey) {
+    // naive-ui's select prevents the default of every Enter it handles.
+    if (e.defaultPrevented || e.target.tagName === 'TEXTAREA') {
+      return
+    }
     emit('submit')
   }
 }
