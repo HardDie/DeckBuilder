@@ -118,10 +118,25 @@
     "@eslint/core" "^1.2.1"
     levn "^0.4.1"
 
-"@fontsource/roboto@^5.3.0":
+"@fontsource/noto-sans-arabic@^5.3.0":
   version "5.3.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/roboto/-/roboto-5.3.0.tgz#fd0dcdaa0c6ef3a1621253ea702db933ca1b573a"
-  integrity sha512-BapRJOWYP+LZ21zp+wBQjfpPYKRoxc4LspJ/RLuI+HSMBD5u/X4O+ESDrSvEqDSy0rAl7GwBJ+09mdc16cVQ1Q==
+  resolved "https://registry.yarnpkg.com/@fontsource/noto-sans-arabic/-/noto-sans-arabic-5.3.0.tgz#00e53d6b3db0fa579bab4f4f598a2b74f34c0f16"
+  integrity sha512-i3t6GR0LOReyJVEk+YfYCnxv53wuIelg7Y9NGNvOq4Diq/EP0YszaGXkQwfQNigLjfO4POrLaPGM0sNliGYk7A==
+
+"@fontsource/noto-sans-hebrew@^5.3.0":
+  version "5.3.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/noto-sans-hebrew/-/noto-sans-hebrew-5.3.0.tgz#d5816b6040227c60985a4991823cafbffad9885a"
+  integrity sha512-7owtzuw9D+ipt0g8mcBGOm7MS/mv/REKsjSwEUe749UUsrnG54TSmusNn7oxv2GxbUORAzADLQ8ggdtt7oKkpg==
+
+"@fontsource/noto-sans-thai@^5.3.0":
+  version "5.3.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/noto-sans-thai/-/noto-sans-thai-5.3.0.tgz#38be9801c7c26adf6a4c7654a71006b16aebe6ed"
+  integrity sha512-ngqUyvDukkZUHypQbUJvUdAeYa2aYZsyeDTsdqMudf7GK2F2TK19OZ5kbo+37qsBtkNpmAMhEObQnWnzPqzKUw==
+
+"@fontsource/noto-sans@^5.3.0":
+  version "5.3.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/noto-sans/-/noto-sans-5.3.0.tgz#b89fca1fb672e173249250ac90fe75f5759a04c4"
+  integrity sha512-fBCog2PY7DiVVTEEqtI/Qdinx/knobHYfoGpjFXdfBX5RoJaBp1Prw2G75p0OIsdlMZg3cLo0c+YbIUYOxnQJw==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"

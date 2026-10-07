@@ -35,3 +35,5 @@ These records describe **decisions already embodied in this repository**, so age
 | [027](027-webp-image-storage.md) | Store every image as WebP | Accepted |
 | [028](028-third-party-c-libraries.md) | C libraries built from source in `third_party` | Accepted |
 | [029](029-card-style-per-game.md) | Card scale and back shadow per game, with deck overrides | Accepted |
+| [030](030-fonts-for-all-scripts.md) | Noto Sans for every script, CJK from the system | Accepted |
+| [031](031-per-language-names-for-tts.md) | Per-language names for TTS | Proposed |

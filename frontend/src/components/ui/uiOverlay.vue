@@ -45,23 +45,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', blockKeys, true))
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #0d5f30c0;
+  background-color: var(--db-backdrop);
 
   &__wrapper {
     width: 90vw;
     max-width: 700px;
     max-height: 85vh;
-    background-color: #e3ded6;
+    background-color: var(--db-sand);
     display: flex;
     flex-direction: column;
   }
 
   &__header {
-    background-color: #169747;
+    background-color: var(--db-brand);
     padding: 10px;
-    font-family: 'Roboto', sans-serif;
-    font-size: 16px;
-    color: #e3ded6;
+    font-size: 19px;
+    color: var(--db-paper);
     font-weight: bold;
   }
 

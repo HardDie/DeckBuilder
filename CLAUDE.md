@@ -141,6 +141,19 @@ Frontend:
 9. A list has one right-click menu, in `MainView`; `CardEl` only reports the right-click.
    1. Keep popups out of each card: a 300-card deck opened in 123 ms with them, 57 ms without.
    2. The description tooltip exists only on cards that have a description.
+10. Colors live in `frontend/src/theme.js`, nowhere else.
+    1. `palette` becomes CSS variables (`--db-brand`, …); styles use `var(--db-…)`.
+    2. `themeOverrides` gives naive-ui the same colors (`n-config-provider` in `App.vue`).
+    3. A new color goes into the palette, not into a component as a literal.
+    4. The palette is the twelve colors of `build/appicon.png`, plus red and amber.
+    5. Red and amber are only for errors, Delete, Stop, and warnings.
+    6. Text is Ink or Deep; light text sits only on Brand (19 px+ bold) or darker.
+    7. A few naive-ui colors are hardcoded black; `App.vue` overrides them globally.
+    8. No `!important`: use `themeOverrides`, a component's `theme-overrides` prop, or a `body …` selector.
+11. One font for the whole window: Noto Sans ([ADR 030](docs/architecture/030-fonts-for-all-scripts.md)).
+    1. `theme.js` holds the stack (`fontFamily`, `--db-font`); components set no font.
+    2. Bundled: Noto Sans, plus Arabic, Hebrew, and Thai; regular and bold only.
+    3. Chinese, Japanese, and Korean use the system's fonts.
 
 ## Product scope
 

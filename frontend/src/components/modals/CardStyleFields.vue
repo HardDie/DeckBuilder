@@ -140,7 +140,7 @@ const hint = computed(() =>
 .card-style {
   margin-top: 5px;
   padding: 8px 10px;
-  border: 1px solid #d6cfc3;
+  border: 1px solid var(--db-stone);
   border-radius: 6px;
   display: flex;
   flex-direction: column;
@@ -166,7 +166,7 @@ const hint = computed(() =>
 
   &__hint {
     font-size: 12px;
-    color: #5a5348;
+    color: var(--db-deep);
   }
 }
 </style>

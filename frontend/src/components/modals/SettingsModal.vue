@@ -150,7 +150,7 @@ const onSave = () => {
   &__hint {
     margin: -16px 0 16px;
     font-size: 12px;
-    color: #5a5348;
+    color: var(--db-deep);
   }
 }
 </style>

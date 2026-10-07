@@ -386,7 +386,7 @@ onBeforeUnmount(() => {
   left: 50%;
   transform: translate(-50%, -50%);
   font-size: 2rem;
-  color: grey;
+  color: var(--db-deep);
   user-select: none;
 }
 

@@ -151,15 +151,15 @@ const onImport = () => {
   align-items: center;
   gap: 12px;
   padding: 20px;
-  background: #e3ded6;
-  border: 1px dashed #ababab;
+  background: var(--db-sand);
+  border: 1px dashed var(--db-stone);
   border-radius: 3px;
   cursor: pointer;
   transition: border-color 0.3s;
 
   &:hover,
   &.wails-drop-target-active {
-    border-color: #169747;
+    border-color: var(--db-forest);
   }
 
   &--chosen {
@@ -174,7 +174,7 @@ const onImport = () => {
   }
 
   &__error {
-    color: #a3341f;
+    color: var(--db-red);
   }
 }
 </style>

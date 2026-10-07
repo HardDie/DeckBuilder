@@ -5,6 +5,7 @@ import {
   NBreadcrumbItem,
   NButton,
   NCheckbox,
+  NConfigProvider,
   NDialogProvider,
   NDrawer,
   NDrawerContent,
@@ -28,11 +29,19 @@ import {
   NUploadDragger,
 } from 'naive-ui'
 import { createPinia } from 'pinia'
-// Roboto ships inside the binary. Only bold is used; Cyrillic covers Russian names.
-import '@fontsource/roboto/latin-700'
-import '@fontsource/roboto/latin-ext-700'
-import '@fontsource/roboto/cyrillic-700'
+// Noto Sans ships inside the binary, regular and bold (ADR 030). Each script's
+// file loads only when text on screen uses it. Chinese, Japanese, and Korean use
+// the system's fonts: theirs would add about 28 MB.
+import '@fontsource/noto-sans/400.css'
+import '@fontsource/noto-sans/700.css'
+import '@fontsource/noto-sans-arabic/arabic-400.css'
+import '@fontsource/noto-sans-arabic/arabic-700.css'
+import '@fontsource/noto-sans-hebrew/hebrew-400.css'
+import '@fontsource/noto-sans-hebrew/hebrew-700.css'
+import '@fontsource/noto-sans-thai/thai-400.css'
+import '@fontsource/noto-sans-thai/thai-700.css'
 import App from './App.vue'
+import { applyPalette } from './theme'
 import router from './router'
 
 // Only the components the templates use, so the rest of naive-ui stays out of the bundle.
@@ -43,6 +52,7 @@ const naive = create({
     NBreadcrumbItem,
     NButton,
     NCheckbox,
+    NConfigProvider,
     NDialogProvider,
     NDrawer,
     NDrawerContent,
@@ -68,5 +78,8 @@ const naive = create({
 })
 
 const pinia = createPinia()
+
+// CSS variables first, so the first paint already has the app's colors and font.
+applyPalette()
 
 createApp(App).use(router).use(naive).use(pinia).mount('#app')

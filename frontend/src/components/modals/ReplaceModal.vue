@@ -123,8 +123,8 @@ const onReplace = () => {
 }
 
 .upload-dragger {
-  background: #e3ded6;
-  border-color: #ababab;
+  background: var(--db-sand);
+  border-color: var(--db-stone);
   height: 100%;
   display: flex;
   flex-direction: column;

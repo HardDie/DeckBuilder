@@ -6,7 +6,7 @@
 
 <style scoped lang="scss">
 .page-content {
-  background-color: #e3ded6;
+  background-color: var(--db-sand);
   flex: 1 1 0;
   padding: 15px;
   overflow-y: auto;

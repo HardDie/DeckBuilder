@@ -4,7 +4,6 @@
   </p>
   <n-progress
     type="line"
-    color="#169747"
     :percentage="Math.floor(percent || 0)"
     :indicator-placement="'inside'"
     processing
@@ -35,7 +34,7 @@ defineProps({
 
 <style scoped lang="scss">
 .progress__detail {
-  color: #5a5348;
+  color: var(--db-deep);
   font-size: 12px;
 }
 </style>

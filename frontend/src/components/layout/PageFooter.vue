@@ -20,7 +20,7 @@ const itemsStore = useItemsStore()
 
 <style scoped lang="scss">
 .page-footer {
-  background: #e3ded6;
+  background: var(--db-sand);
   padding: 0 10px;
   display: flex;
   justify-content: space-between;

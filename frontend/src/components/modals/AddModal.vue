@@ -34,7 +34,7 @@
               :max="1"
               accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff"
             >
-              <n-upload-dragger style="background: #e3ded6">
+              <n-upload-dragger style="background: var(--db-sand)">
                 <div style="margin-bottom: 12px">
                   <n-icon
                     size="48"
@@ -283,14 +283,14 @@ const onAdd = () => {
 }
 .card-preview {
   max-width: 330px;
-  border: 2px #138b44 solid;
+  border: 2px var(--db-brand-dark) solid;
   border-radius: 20px;
   user-select: none;
   &--unsetted {
     width: 330px;
     aspect-ratio: 0.71;
-    background-color: #138b44;
-    border: 2px #138b44 solid;
+    background-color: var(--db-brand-dark);
+    border: 2px var(--db-brand-dark) solid;
     border-radius: 20px;
   }
 }

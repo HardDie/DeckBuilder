@@ -14,7 +14,7 @@
     v-else
     class="pending-spinner"
   >
-    <n-spin color="#169747" />
+    <n-spin />
   </div>
 </template>
 
@@ -49,7 +49,7 @@ onMounted(poll.start)
   z-index: 999;
   position: absolute;
   inset: 0;
-  background: rgba(227, 222, 214, 0.7);
+  background: var(--db-sand-veil);
   display: flex;
   justify-content: center;
   align-items: center;

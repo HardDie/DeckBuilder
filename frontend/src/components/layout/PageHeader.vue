@@ -53,7 +53,10 @@
       </n-drawer-content>
     </n-drawer>
     <span class="page-header__path">
-      <n-breadcrumb class="breadcrumb-path">
+      <n-breadcrumb
+        class="breadcrumb-path"
+        :theme-overrides="breadcrumbTheme"
+      >
         <n-breadcrumb-item @click="router.push({ name: 'games' })">DeckBuilder</n-breadcrumb-item>
         <n-breadcrumb-item
           v-for="crumb in mainStore.breadcrumbs"
@@ -162,8 +165,20 @@ import { ref, computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { useStore } from '@/stores/main'
+import { palette } from '@/theme'
 
 const mainStore = useStore()
+
+// The breadcrumb sits on the green header: light text, and a darker green on hover.
+const breadcrumbTheme = {
+  itemTextColor: palette.paper,
+  itemTextColorHover: palette.paper,
+  itemTextColorPressed: palette.paper,
+  itemTextColorActive: palette.paper,
+  separatorColor: palette.paper,
+  itemColorHover: palette['brand-dark'],
+  itemColorPressed: palette.forest,
+}
 const router = useRouter()
 
 const props = defineProps({
@@ -256,14 +271,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #169747;
+  background-color: var(--db-brand);
   padding: 0 16px;
   min-height: 56px;
 
   &__path {
-    font-family: 'Roboto', sans-serif;
     font-size: 20px;
-    color: #e3ded6;
+    color: var(--db-paper);
     font-weight: bold;
   }
 
@@ -277,11 +291,11 @@ onBeforeUnmount(() => {
 }
 
 .icon {
-  color: #e3ded6;
+  color: var(--db-paper);
 }
 
 .icon:hover {
-  color: #968c7b;
+  color: var(--db-taupe);
 }
 
 .breadcrumb-path {
@@ -294,11 +308,6 @@ onBeforeUnmount(() => {
   // naive-ui renders these inside n-breadcrumb-item, out of this component's scope.
   :deep(.n-breadcrumb-item:last-child .n-breadcrumb-item__link) {
     font-weight: bold;
-  }
-
-  :deep(.n-breadcrumb-item__link),
-  :deep(.n-breadcrumb-item__separator) {
-    color: #e3ded6 !important;
   }
 }
 

@@ -20,8 +20,8 @@
           <slot />
         </div>
         <div class="modal__buttons">
+          <!-- Red is for errors, Delete, and Stop (theme.js); Cancel only closes. -->
           <n-button
-            type="error"
             :disabled="itemsStore.isApiPending || !isShow"
             @click="isShow = false"
           >
@@ -113,6 +113,8 @@ const onModalClick = e => {
 
 <style scoped lang="scss">
 .modal {
+  // It takes focus only to catch Escape and Enter; a focus ring would frame the whole window.
+  outline: none;
   position: absolute;
   display: flex;
   justify-content: center;
@@ -122,16 +124,15 @@ const onModalClick = e => {
   bottom: 0;
   left: 0;
   z-index: 2;
-  background-color: #0d5f3070;
+  background-color: var(--db-backdrop-light);
 
   &__header {
-    background-color: #169747;
+    background-color: var(--db-brand);
     height: 30px;
     padding: 5px;
-    font-family: 'Roboto', sans-serif;
-    font-size: 16px;
+    font-size: 19px;
     line-height: 30px;
-    color: #e3ded6;
+    color: var(--db-paper);
     font-weight: bold;
   }
 
@@ -152,7 +153,7 @@ const onModalClick = e => {
     width: 90vw;
     height: 80vh;
     max-width: 800px;
-    background-color: #e3ded6;
+    background-color: var(--db-sand);
     display: flex;
     flex-direction: column;
   }

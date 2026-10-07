@@ -257,7 +257,7 @@ watch(step, value => {
   }
 
   &__warning {
-    color: #a3341f;
+    color: var(--db-red);
   }
 }
 </style>

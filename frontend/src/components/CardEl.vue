@@ -23,7 +23,7 @@
             <n-icon
               class="img-wrap__warning"
               size="28"
-              color="#e0a000"
+              color="var(--db-amber)"
             >
               <warning-amber-round />
             </n-icon>
@@ -45,14 +45,17 @@
 import { computed, h, ref } from 'vue'
 import { NTooltip } from 'naive-ui'
 import { WarningAmberRound } from '@vicons/material'
+import { palette } from '@/theme'
 
 // Shown instead of a broken image when a deck or card has no image yet.
+// A data: URL cannot read CSS variables or the app's fonts, so the color comes
+// from the palette and the font is the system's.
 const noImageSrc =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="205" height="288" viewBox="0 0 205 288">' +
-      '<rect width="205" height="288" fill="#e3ded6"/>' +
-      '<text x="102" y="150" font-family="Roboto, sans-serif" font-size="18" fill="#7a7a7a" text-anchor="middle">No image</text>' +
+      `<rect width="205" height="288" fill="${palette['sand-2']}"/>` +
+      `<text x="102" y="150" font-family="sans-serif" font-size="18" fill="${palette.deep}" text-anchor="middle">No image</text>` +
       '</svg>',
   )
 
@@ -151,29 +154,28 @@ const cardCount = computed(() => (props.count > 1 ? ` x${props.count}` : ''))
     position: absolute;
     top: 8px;
     right: 8px;
-    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0 0 2px var(--db-shadow));
   }
 }
 
 .img {
   // Until it loads, boxStyle gives the image a size (see onImageLoad).
   max-width: 205px;
-  border: 2px #138b44 solid;
+  border: 2px var(--db-brand-dark) solid;
   border-radius: 8px;
   user-select: none;
   cursor: pointer;
 }
 
 .label {
-  font-family: 'Roboto', sans-serif;
   font-size: 16px;
-  color: black;
+  color: var(--db-ink);
   font-weight: bold;
   text-align: center;
   margin-top: 8px;
 
   &__count {
-    color: grey;
+    color: var(--db-deep);
   }
 }
 
