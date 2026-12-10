@@ -80,16 +80,17 @@ If any step before 7 fails, a `defer` releases the flag, so a failed start never
 
 ### `run`: the goroutine
 
-1. `generate.Prepare(dir, …)` returns the `Plan`. It reads image bytes and headers, nothing else.
-2. `progress.Sheets(0, total)`.
-3. **Backs.** Each `plan.Backs` file is written unless its name already exists. The bytes are the original back image.
-4. **Sheets.** For each `plan.Sheets` entry: if the file exists, count it as reused; otherwise call `write.Draw`. Then `progress.Sheets(done, total)`.
-5. **JSON.** `plan.Root` is written to `<gameID>.json` every time, since card text may have changed.
-6. **Cleanup.** Every file in the game folder that steps 3–5 did not write or reuse is removed (old pages, old backs, leftover `.tmp` files). Failures here are logged, not fatal.
-7. Log `render finished` with the game, sheet count, and reused count.
-8. `SendToTTS(plan.Bag)`: best effort; TTS may not be running.
+`GenerateGame` opens the game's folder with `results.Open`; `run` gets that `results.Folder`.
 
-New files in steps 3–5 go through `fs.WriteAtomic`: written to `<name>.tmp`, then renamed. A crash leaves at most a `.tmp` file, which the next successful render removes.
+1. `generate.Prepare(folder.Dir(), …)` returns the `Plan`. It reads image bytes and headers, nothing else.
+2. **Backs** (`writeBacks`). Each `plan.Backs` file goes through `folder.Reuse`: kept if its name exists, otherwise the WebP back is encoded as PNG (`back.PNG`) and written.
+3. **Sheets** (`writeSheets`). `progress.Sheets(0, total)`, then for each `plan.Sheets` entry `folder.Reuse`: an existing file counts as reused, otherwise `write.Draw` paints it. Then `progress.Sheets(done, total)`.
+4. **JSON.** `folder.Write` writes `plan.Root` to `<gameID>.json` every time, since card text may have changed.
+5. **Cleanup.** `folder.RemoveStale` removes every file in the game folder that steps 2–4 did not write or reuse (old pages, old backs, leftover `.tmp` files). Failures here are logged, not fatal.
+6. `SendToTTS(plan.Bag)`: best effort; TTS may not be running.
+7. Log `render steps` (Debug) and `render finished` with the game, sheet count, and reused count.
+
+`Reuse` and `Write` go through `fs.WriteAtomic`: written to `<name>.tmp`, then renamed. A crash leaves at most a `.tmp` file, which the next successful render removes. The `results` package has its own tests for all of this, apart from drawing.
 
 ### Errors, panics, and progress
 

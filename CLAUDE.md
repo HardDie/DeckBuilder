@@ -412,6 +412,9 @@ Other locations:
     8. Settings has **Clear rendered images** (`Generator.ClearResults`, UC-16).
        1. It removes all of `result/`; the next render draws every page.
        2. It refuses while a render runs, and holds the render lock while it runs.
+    9. `internal/render/results` owns the result folder.
+       1. `Open`, then `Reuse` or `Write` per file, then `RemoveStale`; `Clear` for UC-16.
+       2. `compose` only decides what to write; it does not touch the folder itself.
 11. Each render step logs its time at Debug.
     1. Lines: `render catalog`, `render prepare`, `render sheet` (one per page), `render steps`.
     2. `write.Draw` returns `write.Timings`; `compose` logs them.

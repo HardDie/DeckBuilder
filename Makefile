@@ -38,7 +38,7 @@ include third_party/deps.mk
 
 .PHONY: help version dev dev-debug build generate test test-integration test-all \
 	vet fmt tidy update doc doc-all docs-site frontend-install screenshots clean ci \
-	linter-install linter-run fuzz_game fuzz_collection fuzz_deck fuzz_card
+	linter-install linter-run fuzz_game fuzz_collection fuzz_deck fuzz_card fuzz_exif
 
 $(GO_OPTIMIZED): scripts/go-optimized/main.go
 	$(GO) build -o "$@" ./scripts/go-optimized
@@ -172,6 +172,10 @@ fuzz_deck:
 ## fuzz_card: Run fuzz test for the card API
 fuzz_card:
 	cd internal/services/card && go test -fuzz=FuzzCard -v
+
+## fuzz_exif: Run fuzz test for the JPEG EXIF orientation parser
+fuzz_exif: deps
+	cd internal/images && $(GO) test -tags=nomain -run '^$$' -fuzz=FuzzJPEGOrientation -v
 
 require-wails:
 	@test -f wails.json || (echo "wails.json missing: scaffold with wails init before this target"; exit 1)

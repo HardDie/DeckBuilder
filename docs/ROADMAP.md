@@ -53,6 +53,8 @@ W2. Wails 2.17.1 upgrade
     1. Go modules to latest; Wails 2.17.2; the Wails CLI matches it.
     2. npm to latest, majors too: pinia 4, vue-router 5, vite-plugin-eslint2 6.
     3. macOS: `make test` and `make build` pass; the window is not checked by hand yet.
+ 6. macOS window checked by hand after the update: works.
+ 7. Left: Linux and Windows builds in the release workflow.
 
 W3. Tests for packages with logic and none
  1. Status: `todo`.
@@ -100,6 +102,31 @@ K1. Split modules that do more than one job
 K2. Keep the docs in step
  1. Status: `todo`.
  2. Each finished item updates `CLAUDE.md`, ADRs, and use cases as needed.
+
+K3. Result folder in its own package
+ 1. Status: `done`.
+ 2. `internal/render/results`: open, reuse, atomic write, stale removal, clear.
+ 3. Own tests, 86% covered, pure Go (no cgo).
+ 4. `compose.run` split into `writeBacks`, `writeSheets`, JSON; 103 → 46 lines.
+ 5. Goldens unchanged.
+
+K4. Tests for the EXIF orientation parser
+ 1. Status: `done`.
+ 2. `internal/images/orient.go` reads bytes from user files.
+ 3. Table tests for every branch; the file is 100% covered.
+ 4. `FuzzJPEGOrientation`: no panic, result always valid; `make fuzz_exif`.
+ 5. First run: 3.2 million inputs in 60 s, no failure.
+
+K5. Split and test `internal/services/replace`
+ 1. Status: `todo`.
+ 2. Most complex function in the code (`Replace`), and no tests.
+ 3. One walker over every `CustomDeck`, used by `Prepare` and `Replace`.
+ 4. URL rewriting as a pure function, tested on small JSON samples.
+
+K6. Test `Update` in the card repository
+ 1. Status: `todo`.
+ 2. Complexity 14; its own package does not test it.
+ 3. Cases: rename only, new image, bad image keeps the old one, image cleared.
 
 ## Parked
 

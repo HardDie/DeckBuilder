@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
@@ -19,6 +18,7 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/render/generate"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
 	renderprogress "github.com/HardDie/DeckBuilder/internal/render/progress"
+	"github.com/HardDie/DeckBuilder/internal/render/results"
 	sheetback "github.com/HardDie/DeckBuilder/internal/render/sheet/back"
 	"github.com/HardDie/DeckBuilder/internal/render/sheet/write"
 	servicesCard "github.com/HardDie/DeckBuilder/internal/services/card"
@@ -130,16 +130,15 @@ func (s *runner) GenerateGame(gameID string, req GenerateGameRequest) error {
 		return apperr.With(apperr.ErrImagesNotConverted, notConvertedMessage(notWebP, decks, order))
 	}
 	// Each game renders into its own folder; the previous files stay until the run succeeds.
-	dir := filepath.Join(s.cfg.Results(), gameItem.ID)
-	removeLegacyFiles(s.cfg.Results())
-	if err := fs.CreateFolder(dir); err != nil {
+	folder, err := results.Open(s.cfg.Results(), gameItem.ID)
+	if err != nil {
 		return err
 	}
 	renderprogress.Begin()
 	started = true
 	go func() {
 		defer s.running.Store(false)
-		err := s.safeRun(dir, gameItem, decks, order, start)
+		err := s.safeRun(folder, gameItem, decks, order, start)
 		if errors.Is(err, errStopped) {
 			renderprogress.MarkStopped()
 			slog.Info("render stopped", "game", gameItem.ID, "duration_ms", time.Since(start).Milliseconds())
@@ -168,24 +167,8 @@ func (s *runner) ClearResults() (int64, error) {
 	}
 	defer s.running.Store(false)
 
-	dir := s.cfg.Results()
-	var size int64
-	err := filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if info, err := d.Info(); err == nil && info.Mode().IsRegular() {
-			size += info.Size()
-		}
-		return nil
-	})
-	if errors.Is(err, os.ErrNotExist) {
-		return 0, nil
-	}
+	size, err := results.Clear(s.cfg.Results())
 	if err != nil {
-		return 0, fmt.Errorf("read result folder: %w", err)
-	}
-	if err := fs.RemoveFolder(dir); err != nil {
 		return 0, err
 	}
 	slog.Info("render results cleared", "bytes", size)
@@ -255,7 +238,7 @@ func notConvertedMessage(images []servicesMigration.NotConverted, decks map[cata
 // safeRun calls run and turns a panic into an error.
 // The goroutine then fails the progress like any other error.
 func (s *runner) safeRun(
-	dir string,
+	folder results.Folder,
 	gameItem *entitiesGame.Game,
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
@@ -266,7 +249,7 @@ func (s *runner) safeRun(
 			err = fmt.Errorf("panic: %v\n%s", r, debug.Stack())
 		}
 	}()
-	return s.run(dir, gameItem, decks, order, start)
+	return s.run(folder, gameItem, decks, order, start)
 }
 
 // countCards is the number of catalog cards over all decks.
@@ -278,113 +261,137 @@ func countCards(decks map[catalog.Deck][]catalog.Card) int {
 	return n
 }
 
-// run draws the plan into dir. It returns errStopped once Stop was called.
-// A file whose name is already in dir is reused: names carry a hash of their content.
-// New files go through a temporary name, so a failed run never leaves a broken file.
+// run draws the plan into the folder. It returns errStopped once Stop was called.
+// A file whose name is already there is reused: names carry a hash of their content.
 // Files the plan does not use are removed only after everything was written.
 // start is when GenerateGame began; each step is logged at Debug with its time.
 func (s *runner) run(
-	dir string,
+	folder results.Folder,
 	gameItem *entitiesGame.Game,
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
 	start time.Time,
 ) error {
+	var t stepTimes
 	step := time.Now()
-	plan, err := generate.Prepare(dir, gameItem, decks, order, s.serviceDeck, s.serviceCard)
+	plan, err := generate.Prepare(folder.Dir(), gameItem, decks, order, s.serviceDeck, s.serviceCard)
 	if err != nil {
 		return err
 	}
 	if s.stop.Load() {
 		return errStopped
 	}
-	prepareTime := time.Since(step)
-	step = time.Now()
-	keep := make(map[string]struct{})
-	total := len(plan.Sheets)
-	renderprogress.Sheets(0, total)
-	for _, back := range plan.Backs {
+	t.prepare, step = time.Since(step), time.Now()
+
+	if err := s.writeBacks(folder, plan.Backs); err != nil {
+		return err
+	}
+	t.backs, step = time.Since(step), time.Now()
+
+	reused, err := s.writeSheets(folder, plan.Sheets, &t.drawn)
+	if err != nil {
+		return err
+	}
+	t.sheets, step = time.Since(step), time.Now()
+
+	err = folder.Write(plan.JSONPath, func(tmp string) error {
+		return fs.CreateAndProcess(tmp, plan.Root, fs.JsonToWriter[tts_entity.RootObjects])
+	})
+	if err != nil {
+		return err
+	}
+	folder.RemoveStale()
+	t.files, step = time.Since(step), time.Now()
+
+	s.serviceTTS.SendToTTS(plan.Bag)
+	t.tts = time.Since(step)
+
+	t.log(gameItem.ID, start)
+	slog.Info("render finished", "game", gameItem.ID, "sheets", len(plan.Sheets), "reused", reused,
+		"duration_ms", time.Since(start).Milliseconds())
+	return nil
+}
+
+// writeBacks writes each deck back as a PNG for BackURL, unless it is already there.
+func (s *runner) writeBacks(folder results.Folder, backs []generate.File) error {
+	for _, back := range backs {
 		if s.stop.Load() {
 			return errStopped
 		}
-		keep[filepath.Base(back.Path)] = struct{}{}
-		if fs.FileExists(back.Path) {
-			continue
-		}
-		body, err := sheetback.PNG(back.Body)
-		if err != nil {
-			slog.Warn("deck back does not decode", "deck", back.DeckName, "err", err)
-			return generate.UnreadableImage(back.DeckName)
-		}
-		err = fs.WriteAtomic(back.Path, func(tmp string) error {
+		_, err := folder.Reuse(back.Path, func(tmp string) error {
+			body, err := sheetback.PNG(back.Body)
+			if err != nil {
+				slog.Warn("deck back does not decode", "deck", back.DeckName, "err", err)
+				return generate.UnreadableImage(back.DeckName)
+			}
 			return fs.CreateAndProcess(tmp, body, fs.BinToWriter)
 		})
 		if err != nil {
 			return err
 		}
 	}
-	backsTime := time.Since(step)
-	step = time.Now()
+	return nil
+}
+
+// writeSheets draws each sheet that is not already there and reports progress.
+// It returns how many sheets were reused, and adds the drawing times to drawn.
+func (s *runner) writeSheets(folder results.Folder, sheets []generate.Sheet, drawn *write.Timings) (int, error) {
 	reused := 0
-	var drawn write.Timings
-	for i, sheet := range plan.Sheets {
+	total := len(sheets)
+	renderprogress.Sheets(0, total)
+	for i, sheet := range sheets {
 		if s.stop.Load() {
-			return errStopped
+			return reused, errStopped
 		}
-		keep[filepath.Base(sheet.Path)] = struct{}{}
-		if fs.FileExists(sheet.Path) {
+		sheetStart := time.Now()
+		var t write.Timings
+		wasThere, err := folder.Reuse(sheet.Path, func(tmp string) error {
+			var err error
+			t, err = write.Draw(sheet.Faces, sheet.Back, sheet.CellW, sheet.CellH, sheet.Shadow, tmp)
+			return err
+		})
+		if errors.Is(err, write.ErrUndecodable) {
+			// The sheet knows its deck, not the card; the decoder's detail goes to the log.
+			slog.Warn("sheet image does not decode", "deck", sheet.DeckName, "err", err)
+			return reused, generate.UnreadableImage(sheet.DeckName)
+		}
+		if err != nil {
+			return reused, err
+		}
+		if wasThere {
 			reused++
 			slog.Debug("render sheet reused", "deck", sheet.DeckName, "file", filepath.Base(sheet.Path))
 		} else {
-			sheetStart := time.Now()
-			var t write.Timings
-			err := fs.WriteAtomic(sheet.Path, func(tmp string) error {
-				var err error
-				t, err = write.Draw(sheet.Faces, sheet.Back, sheet.CellW, sheet.CellH, sheet.Shadow, tmp)
-				return err
-			})
 			slog.Debug("render sheet", "deck", sheet.DeckName, "file", filepath.Base(sheet.Path),
 				"faces", len(sheet.Faces), "total_ms", time.Since(sheetStart).Milliseconds(),
 				"decode_resize_ms", t.Jobs.Milliseconds(),
 				"decode_sum_ms", t.Decode.Milliseconds(), "resize_sum_ms", t.Resize.Milliseconds(),
 				"paint_ms", t.Paint.Milliseconds(), "encode_ms", t.Encode.Milliseconds(),
 				"write_ms", t.Write.Milliseconds())
-			drawn = addTimings(drawn, t)
-			if errors.Is(err, write.ErrUndecodable) {
-				// The sheet knows its deck, not the card; the decoder's detail goes to the log.
-				slog.Warn("sheet image does not decode", "deck", sheet.DeckName, "err", err)
-				return generate.UnreadableImage(sheet.DeckName)
-			}
-			if err != nil {
-				return err
-			}
+			*drawn = addTimings(*drawn, t)
 		}
 		renderprogress.Sheets(i+1, total)
 	}
-	sheetsTime := time.Since(step)
-	step = time.Now()
-	keep[filepath.Base(plan.JSONPath)] = struct{}{}
-	err = fs.WriteAtomic(plan.JSONPath, func(tmp string) error {
-		return fs.CreateAndProcess(tmp, plan.Root, fs.JsonToWriter[tts_entity.RootObjects])
-	})
-	if err != nil {
-		return err
-	}
-	removeStale(dir, keep)
-	filesTime := time.Since(step)
-	step = time.Now()
-	s.serviceTTS.SendToTTS(plan.Bag)
-	slog.Debug("render steps", "game", gameItem.ID,
-		"total_ms", time.Since(start).Milliseconds(), "prepare_ms", prepareTime.Milliseconds(), "backs_ms", backsTime.Milliseconds(),
-		"sheets_ms", sheetsTime.Milliseconds(),
-		"decode_resize_ms", drawn.Jobs.Milliseconds(),
-		"decode_sum_ms", drawn.Decode.Milliseconds(), "resize_sum_ms", drawn.Resize.Milliseconds(),
-		"paint_ms", drawn.Paint.Milliseconds(), "encode_ms", drawn.Encode.Milliseconds(),
-		"write_ms", drawn.Write.Milliseconds(),
-		"json_and_cleanup_ms", filesTime.Milliseconds(), "tts_ms", time.Since(step).Milliseconds())
-	slog.Info("render finished", "game", gameItem.ID, "sheets", total, "reused", reused,
-		"duration_ms", time.Since(start).Milliseconds())
-	return nil
+	return reused, nil
+}
+
+// stepTimes is how long each step of one render took.
+type stepTimes struct {
+	prepare, backs, sheets, files, tts time.Duration
+	// drawn sums the timings of the sheets drawn, not reused.
+	drawn write.Timings
+}
+
+// log writes the "render steps" Debug line.
+func (t stepTimes) log(gameID string, start time.Time) {
+	slog.Debug("render steps", "game", gameID,
+		"total_ms", time.Since(start).Milliseconds(), "prepare_ms", t.prepare.Milliseconds(), "backs_ms", t.backs.Milliseconds(),
+		"sheets_ms", t.sheets.Milliseconds(),
+		"decode_resize_ms", t.drawn.Jobs.Milliseconds(),
+		"decode_sum_ms", t.drawn.Decode.Milliseconds(), "resize_sum_ms", t.drawn.Resize.Milliseconds(),
+		"paint_ms", t.drawn.Paint.Milliseconds(), "encode_ms", t.drawn.Encode.Milliseconds(),
+		"write_ms", t.drawn.Write.Milliseconds(),
+		"json_and_cleanup_ms", t.files.Milliseconds(), "tts_ms", t.tts.Milliseconds())
 }
 
 // addTimings sums two sheets' timings.
@@ -396,40 +403,5 @@ func addTimings(a, b write.Timings) write.Timings {
 		Paint:  a.Paint + b.Paint,
 		Encode: a.Encode + b.Encode,
 		Write:  a.Write + b.Write,
-	}
-}
-
-// removeStale deletes the files in dir that the last render did not write or reuse.
-// It is best effort: a file that cannot be removed is logged and left.
-func removeStale(dir string, keep map[string]struct{}) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		slog.Warn("list stale render files", "dir", dir, "err", err)
-		return
-	}
-	for _, e := range entries {
-		if _, ok := keep[e.Name()]; ok || e.IsDir() {
-			continue
-		}
-		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
-			slog.Warn("remove stale render file", "file", e.Name(), "err", err)
-		}
-	}
-}
-
-// removeLegacyFiles deletes files directly in result/.
-// Before per-game folders, every render wrote there and cleared it first.
-func removeLegacyFiles(results string) {
-	entries, err := os.ReadDir(results)
-	if err != nil {
-		return
-	}
-	for _, e := range entries {
-		if e.IsDir() {
-			continue
-		}
-		if err := os.Remove(filepath.Join(results, e.Name())); err != nil {
-			slog.Warn("remove old result file", "file", e.Name(), "err", err)
-		}
 	}
 }

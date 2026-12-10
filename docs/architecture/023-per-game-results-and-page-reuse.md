@@ -56,6 +56,7 @@
    1. New files go to `<name>.tmp`, then are renamed (`fs.WriteAtomic`).
    2. A crash leaves only a temporary file, never a broken page.
    3. Files the plan did not use are removed only after a successful run.
+   4. Code: `internal/render/results` (`Folder.Reuse`, `Write`, `RemoveStale`).
 6. Game lifecycle
    1. Renaming a game moves its folder, so its pages stay reusable.
    2. Deleting a game removes its folder.
