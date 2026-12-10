@@ -37,7 +37,7 @@ include third_party/deps.mk
 .DEFAULT_GOAL := help
 
 .PHONY: help version dev dev-debug build generate test test-integration test-all \
-	vet fmt tidy doc doc-all docs-site frontend-install screenshots clean ci \
+	vet fmt tidy update doc doc-all docs-site frontend-install screenshots clean ci \
 	linter-install linter-run fuzz_game fuzz_collection fuzz_deck fuzz_card
 
 $(GO_OPTIMIZED): scripts/go-optimized/main.go
@@ -122,6 +122,15 @@ doc-all:
 ## docs-site: HTML godoc at PKGSITE_ADDR (default localhost:8081)
 docs-site:
 	$(GO) run golang.org/x/pkgsite/cmd/pkgsite@latest -http $(PKGSITE_ADDR)
+
+## update: Upgrade Go modules, the Wails CLI, and npm packages to their latest versions
+update: require-wails
+	$(GO) get -u ./...
+	$(GO) mod tidy
+	$(GO) install github.com/wailsapp/wails/v2/cmd/wails@$$($(GO) list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+	yarn --cwd frontend upgrade --latest
+	yarn --cwd frontend lint
+	yarn --cwd frontend build
 
 ## frontend-install: yarn install in frontend/
 frontend-install: require-wails
