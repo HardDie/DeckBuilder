@@ -1,0 +1,108 @@
+# Roadmap
+
+What we work on next, and in what order.
+Items keep their IDs; new items are appended at the end of their section.
+
+Status values: `todo`, `in progress`, `done`, `skipped`.
+
+## Goal
+
+1. The app works.
+   1. Every user-visible flow does what its use case says.
+   2. All four release targets build and run.
+2. The app is fast.
+   1. Measure first, then optimize.
+   2. Keep the numbers, before and after, in the item.
+3. The code stays simple (KISS).
+
+## Principles
+
+1. One module, one job.
+   1. If a piece of logic can live in its own package, move it there.
+   2. The package does that one thing well.
+   3. It has its own `contract.go` and its own tests.
+2. Prefer deleting code to adding it.
+   1. Two ways to do one thing: keep the better one, remove the other.
+3. No speed work without a measurement.
+   1. Use the render timings (log level `debug`) and the list probe (`PERF=1`).
+   2. Measure with `make build` or `make dev`, never `make dev-debug`.
+4. Every fix and every new module comes with tests.
+5. A change that contradicts an ADR updates the ADR in the same change.
+
+## Works
+
+W1. Finish the Vue vs Svelte comparison
+ 1. Status: `done`.
+ 2. `make compare` builds both windows with the list probe.
+ 3. Record the numbers for each level: games, collections, decks, cards.
+ 4. Use a large deck, about 300 cards and more.
+ 5. Keep one UI only; delete the other.
+ 6. Keeping Svelte means a new ADR and a full port.
+ 7. Keeping Vue removes `frontend_svelte/`, `assets_svelte.go`, and the `FE` switch.
+ 8. Decision: keep Vue; Svelte was removed.
+    1. The Svelte spike covered only the lists, not the dialogs.
+    2. Vue lists were already fast after lazy images and one context menu.
+ 9. `make compare` and `FE` are gone; `PERF=1` and `perf.js` stay for F1.
+
+W2. Wails 2.17.1 upgrade
+ 1. Status: `in progress`.
+ 2. `go.mod` already has it, uncommitted.
+ 3. Commit it on its own, apart from W1.
+ 4. Check all four targets in the release workflow.
+ 5. Grown into "update everything": `make update`.
+    1. Go modules to latest; Wails 2.17.2; the Wails CLI matches it.
+    2. npm to latest, majors too: pinia 4, vue-router 5, vite-plugin-eslint2 6.
+    3. macOS: `make test` and `make build` pass; the window is not checked by hand yet.
+
+W3. Tests for packages with logic and none
+ 1. Status: `todo`.
+ 2. `internal/services/replace`: about 220 lines, no tests.
+ 3. `internal/render/generate`: `plan.go` and `missing.go`.
+ 4. `internal/repositories/settings`.
+ 5. `internal/config`.
+ 6. Bindings stay thin and need none.
+
+W4. Tests for the frontend
+ 1. Status: `todo`.
+ 2. The frontend has no tests today.
+ 3. Start with plain modules, not components.
+ 4. Candidates: `api/wails.js`, `notify.js`, `composables/progress.js`.
+ 5. Pick the smallest runner that works with Vite.
+
+## Fast
+
+F1. Speed of list loading
+ 1. Status: `in progress`.
+ 2. Measured with the list probe from W1.
+ 3. Known so far: lazy images and one context menu (deck of 300: 123 → 57 ms).
+ 4. Next: find what is left in fetch and in render for a big deck.
+
+F2. Speed of rendering
+ 1. Status: `todo`.
+ 2. Known: 1025 cards in 27 s.
+ 3. WebP decode is the main cost, about 42 ms per face.
+ 4. Measure again with the `render sheet` timings before any change.
+
+F3. Speed of import and of the WebP conversion
+ 1. Status: `todo`.
+ 2. No numbers yet; measure on a large game first.
+
+## Simple
+
+K1. Split modules that do more than one job
+ 1. Status: `todo`.
+ 2. Review the largest files first.
+    1. `frontend/src/views/MainView.vue`: about 400 lines.
+    2. `internal/services/migration/service.go`: about 320 lines.
+ 3. Move out a part only if it has one clear job.
+ 4. Each moved part gets its own tests.
+
+K2. Keep the docs in step
+ 1. Status: `todo`.
+ 2. Each finished item updates `CLAUDE.md`, ADRs, and use cases as needed.
+
+## Parked
+
+1. Auto-upload of rendered images: [ADR 016](architecture/016-auto-upload-generated-images.md).
+2. Per-language names for TTS: [ADR 031](architecture/031-per-language-names-for-tts.md).
+3. Both stay parked until the items above are done.

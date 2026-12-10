@@ -525,6 +525,9 @@ File formats:
 4. Scenarios: [docs/use-cases](docs/use-cases/INDEX.md).
 5. Package notes: [docs/wiki](docs/wiki/Home.md).
 6. Rules for ADRs, use cases, and the wiki live in the global `~/.claude/CLAUDE.md`.
+7. Next work and its order: [docs/ROADMAP.md](docs/ROADMAP.md).
+   1. Goal: the app works, is fast, and stays simple (KISS).
+   2. One module, one job, with its own tests.
 
 ## Working agreements
 

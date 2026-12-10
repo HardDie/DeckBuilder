@@ -18,6 +18,10 @@ VERSION_LDFLAGS = -X github.com/HardDie/DeckBuilder/pkg/version.Build=$(BUILD_VE
 PRODUCT_VERSION ?= $(patsubst v%,%,$(shell git describe --tags --abbrev=0 2>/dev/null))
 # Ubuntu 24.04+ ships webkit2gtk-4.1; Wails needs this tag instead of 4.0.
 WAILS_TAGS := $(shell pkg-config --exists webkit2gtk-4.1 2>/dev/null && echo -tags webkit2_41)
+# PERF=1 turns on the list speed probe (frontend/src/perf.js).
+ifeq ($(PERF),1)
+export VITE_PERF := 1
+endif
 # WAILS_BUILD_ARGS is for release CI (-skipbindings -platform …).
 WAILS_BUILD_ARGS ?=
 UNAME_S := $(shell uname -s)

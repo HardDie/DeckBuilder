@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import api from '@/api'
 import { useStore } from '@/stores/main'
+import * as perf from '@/perf'
 
 export const useItemsStore = defineStore('items', () => {
   const mainStore = useStore()
@@ -16,14 +17,17 @@ export const useItemsStore = defineStore('items', () => {
   // params are the route params: { gameId, collectionId, deckId }, as the level needs.
   function fetchItems(params) {
     isItemsLoading.value = true
+    const run = perf.listStart(mainStore.itemType)
     return api[mainStore.itemType]
       .list(params, { sort: mainStore.sort, search: mainStore.search })
       .then(response => {
+        perf.listFetched(run, response.data.length)
         items.value = response.data
         itemsMeta.value = response.meta
       })
       .finally(() => {
         isItemsLoading.value = false
+        nextTick(() => perf.listRendered(run))
       })
   }
 
