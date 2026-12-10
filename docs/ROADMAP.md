@@ -57,12 +57,14 @@ W2. Wails 2.17.1 upgrade
  7. Left: Linux and Windows builds in the release workflow.
 
 W3. Tests for packages with logic and none
- 1. Status: `todo`.
+ 1. Status: `done`.
  2. `internal/services/replace`: about 220 lines, no tests.
  3. `internal/render/generate`: `plan.go` and `missing.go`.
  4. `internal/repositories/settings`.
  5. `internal/config`.
  6. Bindings stay thin and need none.
+ 7. Done: settings repository (89%) and config (85%); `Config.Cache` was unused and removed.
+ 8. `replace` is skipped: see K5. `generate` is covered by the compose goldens.
 
 W4. Tests for the frontend
  1. Status: `todo`.
@@ -80,14 +82,23 @@ F1. Speed of list loading
  4. Next: find what is left in fetch and in render for a big deck.
 
 F2. Speed of rendering
- 1. Status: `todo`.
+ 1. Status: `in progress`.
  2. Known: 1025 cards in 27 s.
  3. WebP decode is the main cost, about 42 ms per face.
  4. Measure again with the `render sheet` timings before any change.
+ 5. `make measure GAME=<game folder>` times it on a copy of the game.
+ 6. Measured `v2_rus_v3`: 1025 cards, 9 decks, 20 pages (M4, 10 cores).
+    1. Every sheet drawn: 21.9 s; every sheet reused: 1.8 s.
+    2. Prepare 1.7 s: reads every image (430 MB) to hash pages, even when all are reused.
+    3. Sheets 19.3 s: decode + resize 10.8 s (parallel), paint + encode 8.5 s (one goroutine).
+    4. CPU sums: decode 64 s (~61 ms a face), resize 37 s (~35 ms a face).
 
 F3. Speed of import and of the WebP conversion
  1. Status: `todo`.
  2. No numbers yet; measure on a large game first.
+ 3. Measured `v2_rus_v3` (430 MB zip, 1229 files): export 0.5 s, import 5.9 s.
+ 4. The app log has a 1.14 GB import in 8.0 s.
+ 5. WebP conversion not measured: every local game is WebP already.
 
 F4. Render read every card again, one by one
  1. Status: `done`.
@@ -125,10 +136,11 @@ K4. Tests for the EXIF orientation parser
  5. First run: 3.2 million inputs in 60 s, no failure.
 
 K5. Split and test `internal/services/replace`
- 1. Status: `todo`.
+ 1. Status: `skipped`.
  2. Most complex function in the code (`Replace`), and no tests.
  3. One walker over every `CustomDeck`, used by `Prepare` and `Replace`.
  4. URL rewriting as a pure function, tested on small JSON samples.
+ 5. Skipped: the replace feature will likely be removed.
 
 K6. Test `Update` in the card repository
  1. Status: `done`.

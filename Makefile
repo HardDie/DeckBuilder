@@ -36,7 +36,7 @@ include third_party/deps.mk
 
 .DEFAULT_GOAL := help
 
-.PHONY: help version dev dev-debug build generate test test-integration test-all \
+.PHONY: help version dev dev-debug build generate test test-integration measure test-all \
 	vet fmt tidy update doc doc-all docs-site frontend-install screenshots clean ci \
 	linter-install linter-run fuzz_game fuzz_collection fuzz_deck fuzz_card fuzz_exif
 
@@ -86,6 +86,11 @@ test: deps
 ## test-integration: Integration tests under internal (build tag integration)
 test-integration: deps
 	$(GO) test -tags=integration -count=1 $(INTERNAL)
+
+## measure: Time render, export, and import on a copy of a game (GAME=<game folder>)
+measure: deps
+	@test -n "$(GAME)" || (echo "usage: make measure GAME=~/DeckBuilderData/games/<id>"; exit 1)
+	MEASURE_GAME="$(GAME)" $(GO) test -tags='nomain measure' -count=1 -run TestMeasure -v -timeout 30m ./internal/render/compose/
 
 ## test-all: Unit then integration tests
 test-all: test test-integration

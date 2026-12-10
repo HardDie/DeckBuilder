@@ -80,6 +80,7 @@ make fmt               # gofmt check; fails and lists files that need formatting
 make linter-install && make linter-run   # gosec + golangci-lint (.golangci.yaml)
 make generate          # regenerate frontend/wailsjs after changing bindings/ signatures
 make update            # latest Go modules, matching Wails CLI, latest npm packages; then lint + build
+make measure GAME=~/DeckBuilderData/games/<id>   # time render, export, import on a temp copy
 make fuzz_game         # also fuzz_collection, fuzz_deck, fuzz_card
 make help
 ```

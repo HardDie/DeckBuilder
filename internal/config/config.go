@@ -26,7 +26,6 @@ type Config struct {
 
 	Data   string `json:"data"`
 	Game   string `json:"game"`
-	Cache  string `json:"cache"`
 	Result string `json:"result"`
 
 	CardImagePath       string `json:"cardImagePath"`
@@ -53,7 +52,6 @@ func Get(version string) *Config {
 
 		Data:   data,
 		Game:   "games",
-		Cache:  "cache",
 		Result: "result",
 
 		CardImagePath:       "/api/games/%s/collections/%s/decks/%s/cards/%d/image",
