@@ -12,7 +12,6 @@ import (
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
-	servicesCard "github.com/HardDie/DeckBuilder/internal/services/card"
 	"github.com/HardDie/DeckBuilder/internal/tts_entity"
 	"github.com/HardDie/DeckBuilder/internal/utils"
 )
@@ -35,13 +34,13 @@ type Document struct {
 }
 
 // Build walks the cards with a counter so page index and slot match the sheets.
+// Card text, variables, and count come from decks; it reads nothing from disk.
 func Build(
 	dir string,
 	gameItem *entitiesGame.Game,
 	decks map[catalog.Deck][]catalog.Card,
 	order []catalog.Deck,
 	pages []Page,
-	cards servicesCard.Card,
 ) (Document, error) {
 	byKey := make(map[string]Page, len(pages))
 	for _, page := range pages {
@@ -90,24 +89,19 @@ func Build(
 			}
 
 			filled++
-			cardItem, err := cards.Item(card.GameID, card.CollectionID, deckInfo.ID, card.ID)
-			if err != nil {
-				return Document{}, err
-			}
-
 			cardGUID := fmt.Sprintf("%06d", commonIndex)
 			commonIndex++
 			cardObject := tts_entity.NewCard(
 				cardGUID,
-				cardItem.Name,
-				cardItem.Description,
+				card.Name,
+				card.Description,
 				index+deckIDOffset,
 				filled-1,
-				cardItem.Variables,
+				card.Variables,
 				deckDescription,
 				transform,
 			)
-			for i := 0; i < cardItem.Count; i++ {
+			for i := 0; i < card.Count; i++ {
 				deck.AddCard(cardObject)
 			}
 		}

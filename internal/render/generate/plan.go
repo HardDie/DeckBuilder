@@ -119,7 +119,7 @@ func Prepare(
 		}
 	}
 	scriptStart := time.Now()
-	doc, err := script.Build(dir, gameItem, decks, order, scriptPages, cardSvc)
+	doc, err := script.Build(dir, gameItem, decks, order, scriptPages)
 	if err != nil {
 		return Plan{}, err
 	}

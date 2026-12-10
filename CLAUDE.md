@@ -401,6 +401,10 @@ Other locations:
       1. See [ADR 022](docs/architecture/022-stb-image-resize.md).
       2. A full page dropped from ~1.5 s to ~0.85 s on an M4.
       3. The previous Lanczos path was removed after all four targets built.
+   8. Never read cards one by one in a loop; list the deck once.
+      1. A deck's cards are one JSON file; every read parses all of it.
+      2. 300 cards: one `GetAll` 2.3 ms, one `GetByID` per card 598 ms (M4).
+      3. `catalog.Card` carries what render needs: name, description, variables, count.
 10. Unchanged pages are reused across renders.
     1. See [ADR 023](docs/architecture/023-per-game-results-and-page-reuse.md).
     2. A sheet is `<deck>_<page>_<hash>.jpg`; a back is `backside_<deck>_<hash>.png`.

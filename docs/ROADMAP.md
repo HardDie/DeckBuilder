@@ -89,6 +89,13 @@ F3. Speed of import and of the WebP conversion
  1. Status: `todo`.
  2. No numbers yet; measure on a large game first.
 
+F4. Render read every card again, one by one
+ 1. Status: `done`.
+ 2. `script.Build` called the card service once per card.
+ 3. Each call parsed the deck's whole card list: quadratic in deck size.
+ 4. 300-card deck: 598 ms of reads, now 2.3 ms (one list per deck).
+ 5. `catalog.Card` now carries description and variables; `script` needs no card service.
+
 ## Simple
 
 K1. Split modules that do more than one job

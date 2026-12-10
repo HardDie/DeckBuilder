@@ -42,7 +42,7 @@ func TestBuildOneCardAndADeck(t *testing.T) {
 		{DeckID: "bandits", Index: 1, Image: "/sheets/bandits.jpg", Back: "/sheets/bandits.png", Cols: 2, Rows: 2},
 		{DeckID: "crew", Index: 1, Image: "/sheets/crew.jpg", Back: "/sheets/crew.png", Cols: 2, Rows: 2},
 	}
-	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, fake.Cards{World: w})
+	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,8 @@ func TestBuildOneCardAndADeck(t *testing.T) {
 		t.Fatalf("collection %+v", col.Nickname)
 	}
 	card := col.ContainedObjects[0].(tts_entity.Card)
-	if card.Name != "Card" || card.Nickname != "Lookout" || card.CardID != 100 || card.LuaScript != `role="scout"` {
+	if card.Name != "Card" || card.Nickname != "Lookout" || card.Description != "Watches the road" ||
+		card.CardID != 100 || card.LuaScript != `role="scout"` {
 		t.Fatalf("card %+v", card)
 	}
 	deck := col.ContainedObjects[1].(tts_entity.DeckObject)
@@ -98,7 +99,7 @@ func TestBuildIsStable(t *testing.T) {
 	}
 
 	build := func() (string, *tts_entity.Bag) {
-		doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, fake.Cards{World: w})
+		doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -149,7 +150,7 @@ func TestBuildStyleOverrides(t *testing.T) {
 	for _, d := range order {
 		pages = append(pages, Page{DeckID: d.ID, Index: 1, Image: fmt.Sprintf("/%s.jpg", d.ID), Back: "/back.png", Cols: 2, Rows: 2})
 	}
-	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages, fake.Cards{World: w})
+	doc, err := Build(t.TempDir(), &entitiesGame.Game{ID: "raid", Name: "Raid"}, grouped, order, pages)
 	if err != nil {
 		t.Fatal(err)
 	}

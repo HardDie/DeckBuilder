@@ -21,13 +21,17 @@ type Deck struct {
 	Style style.Style
 }
 
-// Card is one catalog card on that deck. Count, Name, and HasImage are copied from the list.
+// Card is one catalog card on that deck, copied from the deck's card list.
+// It carries everything a render needs, so no step reads a card again:
+// each read parses the deck's whole card list.
 type Card struct {
 	ID           int64
 	GameID       string
 	CollectionID string
 	Count        int
 	Name         string
+	Description  string
+	Variables    map[string]string
 	HasImage     bool
 }
 
@@ -76,6 +80,8 @@ func Collect(
 					CollectionID: collectionItem.ID,
 					Count:        cardItem.Count,
 					Name:         cardItem.Name,
+					Description:  cardItem.Description,
+					Variables:    cardItem.Variables,
 					HasImage:     cardItem.HasImage,
 				})
 			}
