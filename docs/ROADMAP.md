@@ -124,9 +124,13 @@ K5. Split and test `internal/services/replace`
  4. URL rewriting as a pure function, tested on small JSON samples.
 
 K6. Test `Update` in the card repository
- 1. Status: `todo`.
+ 1. Status: `done`.
  2. Complexity 14; its own package does not test it.
  3. Cases: rename only, new image, bad image keeps the old one, image cleared.
+ 4. The change check is now `needsWrite`, a pure function with a table test.
+ 5. `TestCardUpdateImage`: 10 cases, images from a local test server.
+    1. Also: an unchanged card is not written; the same URL is not downloaded again.
+ 6. `Update` coverage 0% → 85%; the rest is disk failures.
 
 ## Parked
 

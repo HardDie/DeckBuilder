@@ -74,12 +74,7 @@ func (r *card) Update(gameID, collectionID, deckID string, cardID int64, req Upd
 	req.Image = change.URL
 
 	newCard := oldCard
-	if oldCard.Name != req.Name ||
-		oldCard.Description != req.Description ||
-		oldCard.Image != change.URL ||
-		change.Data != nil ||
-		oldCard.Count != req.Count ||
-		!utils.CompareMaps(oldCard.Variables, req.Variables) {
+	if needsWrite(oldCard, req, change) {
 		newCard, err = r.update(gameID, collectionID, deckID, cardID, req)
 		if err != nil {
 			return nil, err
@@ -100,6 +95,18 @@ func (r *card) Update(gameID, collectionID, deckID string, cardID int64, req Upd
 	newCard.ImageError = imageErr
 	newCard.HasImage = r.imageIDs(gameID, collectionID, deckID)[newCard.ID]
 	return newCard, nil
+}
+
+// needsWrite reports whether an update changes the stored card.
+// change is the resolved image part: a new URL or new file bytes count as a change.
+// An unchanged card is not written, so its updatedAt stays.
+func needsWrite(old *entitiesCard.Card, req UpdateRequest, change repositories.ImageChange) bool {
+	return old.Name != req.Name ||
+		old.Description != req.Description ||
+		old.Image != change.URL ||
+		change.Data != nil ||
+		old.Count != req.Count ||
+		!utils.CompareMaps(old.Variables, req.Variables)
 }
 
 func (r *card) DeleteByID(gameID, collectionID, deckID string, cardID int64) error {
