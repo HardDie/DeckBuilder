@@ -62,7 +62,8 @@ type File struct {
 // Bump it when sheet drawing changes pixels (resize, paint, shadow, encoder, quality),
 // so a page drawn by an older build is not reused.
 // 2: faces decode from WebP with libwebp (ADR 027).
-const sheetVersion = 2
+// 3: faces decode straight to the cell size with libwebp's rescaler (ADR 032).
+const sheetVersion = 3
 
 // backVersion is part of every back file's hash, like sheetVersion for sheets.
 // 1: the back file is a PNG encoded from the stored WebP; before, it was the raw stored bytes.

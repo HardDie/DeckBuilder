@@ -4,40 +4,46 @@ Draws one TTS custom-deck page and writes it as a JPEG. Given the raw face image
 
 ## Where this fits
 
-`render/generate` already decided what goes on the page and how big a cell is. `render/compose` calls `write.Draw` once per page that is not reused. This package never imports `render/generate`; see [compose](../compose/README.md) for the whole layer.
+`render/generate` already decided what goes on the page and how big a cell is. `render/compose` calls `write.Decode` and `Cells.Write` once per page that is not reused. This package never imports `render/generate`; see [compose](../compose/README.md) for the whole layer.
 
 ## The logic in short
 
 ```text
-face bytes ─► decode ─► resize to cell ─┐
-face bytes ─► decode ─► resize to cell ─┤   in parallel,
-   …                                    ├─► paint ─► JPEG ─► file
-back bytes ─► decode ─► darken ─► resize┘   up to one job per core
+face bytes ─► decode at cell size ──────────┐
+face bytes ─► decode at cell size ──────────┤   in parallel,
+   …                                        ├─► paint ─► JPEG ─► file
+back bytes ─► decode ─► darken ─► resize ───┘   up to one job per core
+            write.Decode                         Cells.Write
 ```
 
-1. **Decode** every face and the back: stored WebP, with libwebp (ADR 027).
-2. **Resize** each to the cell with `stb_image_resize2` (Catmull-Rom).
-3. **Darken** the back when the shadow setting is on.
-4. **Paint** faces left to right, top to bottom; the back goes in the last cell.
+1. **Decode** every face straight to the cell size: stored WebP, with libwebp and its own rescaler (ADR 027, ADR 032).
+2. **Back:** decode at full size, darken when the shadow setting is on, then resize with `stb_image_resize2` (Catmull-Rom).
+3. Every cell comes out as premultiplied RGBA, the page's layout.
+4. **Paint** faces left to right, top to bottom; the back goes in the last cell. Cells are already RGBA, so this copies rows.
 5. **Encode** with libjpeg-turbo at quality 80 and write the file.
 
-Steps 1–3 run in parallel. Painting and encoding run on one goroutine: in the trials, painting in parallel saved about 3%, and drawing several pages at once saved nothing and doubled memory ([ADR 017](../../../docs/architecture/017-sheet-draw-speed.md)).
+Steps 1–3 (`write.Decode`) run in parallel. Steps 4–5 (`Cells.Write`) run on one goroutine: in the trials, painting in parallel saved about 3% ([ADR 017](../../../docs/architecture/017-sheet-draw-speed.md)). `compose` runs `Cells.Write` for one page while the next page decodes ([ADR 032](../../../docs/architecture/032-faster-sheet-drawing.md)).
 
-## `write.Draw`
+## `write.Decode`, `Cells.Write`, `write.Draw`
 
 ```go
+func Decode(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool) (*Cells, Timings, error)
+func (c *Cells) Write(path string) (Timings, error)
 func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path string) (Timings, error)
 ```
 
 - `faces`, `rawBack`: the original file bytes, in page order.
 - `cellW`, `cellH`: already chosen by `generate/layout`.
-- One job per face plus one for the back runs on at most `GOMAXPROCS` goroutines. The first error in job order is returned.
+- `Decode`: one job per face plus one for the back runs on at most `GOMAXPROCS` goroutines. The first error in job order is returned.
 - A panic in a job is recovered and returned as that job's error, so a bad image fails the page instead of the app.
-- The canvas is `cellW × columns` by `cellH × rows`; the grid comes from `grid.Size(faces + 1)`.
-- `compose` passes a temporary path and renames it afterwards; `Draw` itself writes the path it is given.
-- `Timings` reports each part: the wall time of the parallel jobs, the summed decode and resize time of all jobs, then paint, encode, and write. `compose` logs it at Debug.
+- `Cells.Write`: the canvas is `cellW × columns` by `cellH × rows`; the grid comes from `grid.Size(faces + 1)`.
+- `Draw` is `Decode`, then `Cells.Write`, for tests and benchmarks.
+- `compose` passes a temporary path and renames it afterwards; `Cells.Write` writes the path it is given.
+- `Timings` reports each part: the wall time of the parallel jobs, the summed decode time (faces) and resize time (back), then paint, encode, and write. `compose` logs it at Debug.
 
 ## Resize
+
+Faces do not use it any more: they decode at the cell size (ADR 032). The back does.
 
 `fit.Resize(img, w, h)` returns `img` unchanged when it already has the cell size. Otherwise it calls `stbresize.Resize`:
 
@@ -55,7 +61,7 @@ The previous pure-Go Lanczos path was removed once release builds passed on all 
 
 | Package | Job |
 |---|---|
-| `write` | `Draw`: the whole page, as above. The only entry point. |
+| `write` | `Decode` and `Cells.Write`, the two halves of a page; `Draw` runs both. |
 | `fit` | `Resize` to the cell (stb). |
 | `third_party/stbresize` | The cgo wrapper around `stb_image_resize2.h` (moved out of `sheet/`, ADR 028). |
 | `back` | `Shade`: `imaging.AdjustBrightness` by −30% when shadow is on. With shadow off it still converts to NRGBA. |

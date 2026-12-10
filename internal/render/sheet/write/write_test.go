@@ -114,11 +114,12 @@ func painted(t *testing.T, faces [][]byte, rawBack []byte, cellW, cellH int, sha
 	t.Helper()
 	drawn := make([]image.Image, len(faces))
 	for i, raw := range faces {
-		img, err := webp.Decode(raw)
+		// Faces decode straight to the cell (ADR 032).
+		img, err := webp.DecodeScaled(raw, cellW, cellH)
 		if err != nil {
 			t.Fatal(err)
 		}
-		drawn[i] = fit.Resize(img, cellW, cellH)
+		drawn[i] = img
 	}
 	decoded, err := webp.Decode(rawBack)
 	if err != nil {

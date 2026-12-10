@@ -7,9 +7,14 @@ package results
 // Folder is one game's result folder during one render.
 // It remembers every file the render reused or wrote.
 // Paths are inside Dir; only the file name counts.
+// It is safe for use by several goroutines.
 type Folder interface {
 	// Dir is the folder, result/<gameID>.
 	Dir() string
+	// Has keeps path and reports whether it already exists.
+	// File names carry a hash of their content, so an existing one is current.
+	// A path that does not exist must be written with Write before RemoveStale.
+	Has(path string) bool
 	// Reuse keeps path if it exists; otherwise write fills it atomically.
 	// reused is true when the file was already there and write did not run.
 	// File names carry a hash of their content, so an existing one is current.

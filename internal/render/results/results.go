@@ -6,12 +6,15 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/HardDie/DeckBuilder/internal/fs"
 )
 
 type folder struct {
-	dir  string
+	dir string
+
+	mu   sync.Mutex
 	keep map[string]struct{}
 }
 
@@ -32,16 +35,27 @@ func (f *folder) Dir() string {
 	return f.dir
 }
 
-func (f *folder) Reuse(path string, write func(tmp string) error) (bool, error) {
+// mark records that this render uses path.
+func (f *folder) mark(path string) {
+	f.mu.Lock()
 	f.keep[filepath.Base(path)] = struct{}{}
-	if fs.FileExists(path) {
+	f.mu.Unlock()
+}
+
+func (f *folder) Has(path string) bool {
+	f.mark(path)
+	return fs.FileExists(path)
+}
+
+func (f *folder) Reuse(path string, write func(tmp string) error) (bool, error) {
+	if f.Has(path) {
 		return true, nil
 	}
 	return false, fs.WriteAtomic(path, write)
 }
 
 func (f *folder) Write(path string, write func(tmp string) error) error {
-	f.keep[filepath.Base(path)] = struct{}{}
+	f.mark(path)
 	return fs.WriteAtomic(path, write)
 }
 
@@ -51,6 +65,8 @@ func (f *folder) RemoveStale() {
 		slog.Warn("list stale render files", "dir", f.dir, "err", err)
 		return
 	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	for _, e := range entries {
 		if _, ok := f.keep[e.Name()]; ok || e.IsDir() {
 			continue

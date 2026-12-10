@@ -1,10 +1,13 @@
 // Draw one measured page and write a libjpeg-turbo quality-80 JPEG.
+// Decode and Cells.Write are the two halves, so a caller can paint one page
+// while the next one decodes.
 package write
 
 import (
 	"errors"
 	"fmt"
 	"image"
+	"image/draw"
 	"runtime"
 	"runtime/debug"
 	"sync"
@@ -24,6 +27,7 @@ var ErrUndecodable = errors.New("image does not decode")
 
 // Timings is how long each part of one Draw took.
 // Jobs is the wall time of the parallel decode and resize.
+// Decode covers the faces' scaled decode; Resize is the back's shade and resize.
 // Decode and Resize add up every job, so they can exceed Jobs.
 type Timings struct {
 	Jobs   time.Duration
@@ -35,48 +39,59 @@ type Timings struct {
 }
 
 // Draw paints faces and the back into path and reports how long each part took.
+// It is Decode, then Cells.Write.
+func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path string) (Timings, error) {
+	cells, t, err := Decode(faces, rawBack, cellW, cellH, shadow)
+	if err != nil {
+		return t, err
+	}
+	w, err := cells.Write(path)
+	t.Paint, t.Encode, t.Write = w.Paint, w.Encode, w.Write
+	return t, err
+}
+
+// Cells is one page's faces and back, decoded and resized to the cell, ready to paint.
+type Cells struct {
+	faces        []image.Image
+	back         image.Image
+	cellW, cellH int
+}
+
+// Decode decodes faces and the back for one page, at the cell size.
 // Cell width and height are already chosen. Faces and back are the stored WebP bytes:
 // rendering decodes WebP only, with libwebp (ADR 027).
-// Faces and the back are decoded and resized in parallel, at most GOMAXPROCS at a time.
-func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path string) (Timings, error) {
+// A face decodes straight to the cell with libwebp's rescaler (ADR 032).
+// The back decodes at full size, is shaded, then resized with stb (ADR 022):
+// the shadow darkens the full image, as it always did.
+// The jobs run in parallel, at most GOMAXPROCS at a time.
+// Timings fills Jobs, Decode, and Resize (the back only).
+func Decode(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool) (*Cells, Timings, error) {
 	var t Timings
 	var decodeSum, resizeSum atomic.Int64
-	// decodeResize decodes raw, then resizes it with prepare, adding to both sums.
-	decodeResize := func(raw []byte, prepare func(image.Image) image.Image) (image.Image, error) {
-		start := time.Now()
-		img, err := webp.Decode(raw)
-		decoded := time.Now()
-		decodeSum.Add(int64(decoded.Sub(start)))
-		if err != nil {
-			return nil, err
-		}
-		out := prepare(img)
-		resizeSum.Add(int64(time.Since(decoded)))
-		return out, nil
-	}
-	drawn := make([]image.Image, len(faces))
-	var shaded image.Image
+	cells := &Cells{faces: make([]image.Image, len(faces)), cellW: cellW, cellH: cellH}
 	jobs := make([]func() error, 0, len(faces)+1)
 	for i, raw := range faces {
 		jobs = append(jobs, func() error {
-			img, err := decodeResize(raw, func(img image.Image) image.Image {
-				return fit.Resize(img, cellW, cellH)
-			})
+			start := time.Now()
+			img, err := webp.DecodeScaled(raw, cellW, cellH)
+			decodeSum.Add(int64(time.Since(start)))
 			if err != nil {
 				return fmt.Errorf("%w: face %d: %v", ErrUndecodable, i+1, err)
 			}
-			drawn[i] = img
+			cells.faces[i] = img
 			return nil
 		})
 	}
 	jobs = append(jobs, func() error {
-		img, err := decodeResize(rawBack, func(img image.Image) image.Image {
-			return fit.Resize(back.Shade(img, shadow), cellW, cellH)
-		})
+		start := time.Now()
+		img, err := webp.Decode(rawBack)
+		decoded := time.Now()
+		decodeSum.Add(int64(decoded.Sub(start)))
 		if err != nil {
 			return fmt.Errorf("%w: back: %v", ErrUndecodable, err)
 		}
-		shaded = img
+		cells.back = toRGBA(fit.Resize(back.Shade(img, shadow), cellW, cellH))
+		resizeSum.Add(int64(time.Since(decoded)))
 		return nil
 	})
 	start := time.Now()
@@ -85,10 +100,17 @@ func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path st
 	t.Decode = time.Duration(decodeSum.Load())
 	t.Resize = time.Duration(resizeSum.Load())
 	if err != nil {
-		return t, err
+		return nil, t, err
 	}
-	start = time.Now()
-	sheet, _, _ := paint.Canvas(cellW, cellH, drawn, shaded)
+	return cells, t, nil
+}
+
+// Write paints the cells on one page, encodes it as JPEG, and writes it to path.
+// It runs on the calling goroutine. Timings fills Paint, Encode, and Write.
+func (c *Cells) Write(path string) (Timings, error) {
+	var t Timings
+	start := time.Now()
+	sheet, _, _ := paint.Canvas(c.cellW, c.cellH, c.faces, c.back)
 	t.Paint = time.Since(start)
 	start = time.Now()
 	body, err := libjpeg.Encode(sheet)
@@ -100,6 +122,19 @@ func Draw(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool, path st
 	err = fs.CreateAndProcess(path, body, fs.BinToWriter)
 	t.Write = time.Since(start)
 	return t, err
+}
+
+// toRGBA converts img to the page's layout, premultiplied RGBA.
+// It runs in the parallel jobs, so painting is a plain copy on one goroutine.
+// It is the same draw.Draw that painting did before, so pixels do not change.
+func toRGBA(img image.Image) *image.RGBA {
+	if rgba, ok := img.(*image.RGBA); ok {
+		return rgba
+	}
+	b := img.Bounds()
+	out := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(out, out.Bounds(), img, b.Min, draw.Src)
+	return out
 }
 
 // run calls every job on at most GOMAXPROCS goroutines and returns the first error in job order.

@@ -334,22 +334,50 @@ func (s *runner) writeBacks(folder results.Folder, backs []generate.File) error 
 }
 
 // writeSheets draws each sheet that is not already there and reports progress.
+// Page N is painted, encoded, and written in the background while page N+1 decodes:
+// decode uses every core, paint and encode only one. At most one page waits in memory.
 // It returns how many sheets were reused, and adds the drawing times to drawn.
 func (s *runner) writeSheets(folder results.Folder, sheets []generate.Sheet, drawn *write.Timings) (int, error) {
-	reused := 0
+	reused, done := 0, 0
 	total := len(sheets)
 	renderprogress.Sheets(0, total)
-	for i, sheet := range sheets {
+	// pending carries the result of the page being written in the background; nil when none.
+	var pending chan error
+	// wait ends the background write, if any, and counts its page.
+	wait := func() error {
+		if pending == nil {
+			return nil
+		}
+		err := <-pending
+		pending = nil
+		if err != nil {
+			return err
+		}
+		done++
+		renderprogress.Sheets(done, total)
+		return nil
+	}
+	for _, sheet := range sheets {
 		if s.stop.Load() {
+			// The page being written finishes; no other starts.
+			if err := wait(); err != nil {
+				return reused, err
+			}
 			return reused, errStopped
 		}
-		sheetStart := time.Now()
-		var t write.Timings
-		wasThere, err := folder.Reuse(sheet.Path, func(tmp string) error {
-			var err error
-			t, err = write.Draw(sheet.Faces, sheet.Back, sheet.CellW, sheet.CellH, sheet.Shadow, tmp)
-			return err
-		})
+		if folder.Has(sheet.Path) {
+			reused++
+			done++
+			slog.Debug("render sheet reused", "deck", sheet.DeckName, "file", filepath.Base(sheet.Path))
+			renderprogress.Sheets(done, total)
+			continue
+		}
+		start := time.Now()
+		cells, t, err := write.Decode(sheet.Faces, sheet.Back, sheet.CellW, sheet.CellH, sheet.Shadow)
+		// The previous page ends first, so errors and progress keep page order.
+		if werr := wait(); werr != nil {
+			return reused, werr
+		}
 		if errors.Is(err, write.ErrUndecodable) {
 			// The sheet knows its deck, not the card; the decoder's detail goes to the log.
 			slog.Warn("sheet image does not decode", "deck", sheet.DeckName, "err", err)
@@ -358,21 +386,38 @@ func (s *runner) writeSheets(folder results.Folder, sheets []generate.Sheet, dra
 		if err != nil {
 			return reused, err
 		}
-		if wasThere {
-			reused++
-			slog.Debug("render sheet reused", "deck", sheet.DeckName, "file", filepath.Base(sheet.Path))
-		} else {
-			slog.Debug("render sheet", "deck", sheet.DeckName, "file", filepath.Base(sheet.Path),
-				"faces", len(sheet.Faces), "total_ms", time.Since(sheetStart).Milliseconds(),
-				"decode_resize_ms", t.Jobs.Milliseconds(),
-				"decode_sum_ms", t.Decode.Milliseconds(), "resize_sum_ms", t.Resize.Milliseconds(),
-				"paint_ms", t.Paint.Milliseconds(), "encode_ms", t.Encode.Milliseconds(),
-				"write_ms", t.Write.Milliseconds())
-			*drawn = addTimings(*drawn, t)
-		}
-		renderprogress.Sheets(i+1, total)
+		result := make(chan error, 1)
+		pending = result
+		go func() {
+			result <- writeSheet(folder, sheet, cells, t, start, drawn)
+		}()
 	}
-	return reused, nil
+	return reused, wait()
+}
+
+// writeSheet paints, encodes, and writes one decoded page, then logs its times.
+// It runs on its own goroutine, outside safeRun, so a panic becomes its error.
+// t holds the page's decode times; start is when its decode began.
+func writeSheet(folder results.Folder, sheet generate.Sheet, cells *write.Cells, t write.Timings, start time.Time, drawn *write.Timings) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic: %v\n%s", r, debug.Stack())
+		}
+	}()
+	err = folder.Write(sheet.Path, func(tmp string) error {
+		w, err := cells.Write(tmp)
+		t.Paint, t.Encode, t.Write = w.Paint, w.Encode, w.Write
+		return err
+	})
+	slog.Debug("render sheet", "deck", sheet.DeckName, "file", filepath.Base(sheet.Path),
+		"faces", len(sheet.Faces), "total_ms", time.Since(start).Milliseconds(),
+		"decode_resize_ms", t.Jobs.Milliseconds(),
+		"decode_sum_ms", t.Decode.Milliseconds(), "resize_sum_ms", t.Resize.Milliseconds(),
+		"paint_ms", t.Paint.Milliseconds(), "encode_ms", t.Encode.Milliseconds(),
+		"write_ms", t.Write.Milliseconds())
+	// Only one page is written at a time, and the caller reads drawn after the last.
+	*drawn = addTimings(*drawn, t)
+	return err
 }
 
 // stepTimes is how long each step of one render took.

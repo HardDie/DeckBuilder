@@ -92,13 +92,26 @@ F2. Speed of rendering
     2. Prepare 1.7 s: reads every image (430 MB) to hash pages, even when all are reused.
     3. Sheets 19.3 s: decode + resize 10.8 s (parallel), paint + encode 8.5 s (one goroutine).
     4. CPU sums: decode 64 s (~61 ms a face), resize 37 s (~35 ms a face).
+ 7. Done in [ADR 032](architecture/032-faster-sheet-drawing.md): full 21.9 s → 11.8 s, reused 1.8 s → 0.64 s.
+    1. Paint and encode page N while page N+1 decodes: 17.9 s.
+    2. RGBA conversion in the parallel jobs: 16.6 s.
+    3. Card image read without parsing the card list: 15.4 s; reused 0.64 s.
+    4. Faces decode straight to the cell (libwebp rescaler): 11.8 s; `sheetVersion` 3.
+ 8. Not done: a stored hash per image, to skip reading images on a reused render.
+    1. Reading them is 0.45 s now; not worth a hash store and a migration.
+ 9. Next: decode is now the limit (VP8, about 80 ms a face under load).
 
 F3. Speed of import and of the WebP conversion
- 1. Status: `todo`.
+ 1. Status: `in progress`.
  2. No numbers yet; measure on a large game first.
  3. Measured `v2_rus_v3` (430 MB zip, 1229 files): export 0.5 s, import 5.9 s.
  4. The app log has a 1.14 GB import in 8.0 s.
  5. WebP conversion not measured: every local game is WebP already.
+ 6. Import profile: 1.15 s CPU of 5.9 s; the rest waits on disk.
+    1. fsentry calls `File.Sync` after every extracted file (`archive.go`).
+    2. On macOS that is `F_FULLFSYNC`, a full drive-cache flush, 1229 times.
+    3. Test, 1229 files of 360 KB: sync each 5.1 s, no sync 0.21 s, one sync at the end 0.22 s.
+    4. Fix belongs in fsentry: sync once after the last file.
 
 F4. Render read every card again, one by one
  1. Status: `done`.
@@ -106,6 +119,18 @@ F4. Render read every card again, one by one
  3. Each call parsed the deck's whole card list: quadratic in deck size.
  4. 300-card deck: 598 ms of reads, now 2.3 ms (one list per deck).
  5. `catalog.Card` now carries description and variables; `script` needs no card service.
+
+F5. fsentry syncs every file on import
+ 1. Status: `todo`.
+ 2. Library: `github.com/HardDie/fsentry` v0.1.11; local copy in `~/Project/go/fsentry`.
+ 3. `extractZipFile` (`archive.go`) calls `fs.Sync` after each extracted file.
+ 4. On macOS `File.Sync` is `F_FULLFSYNC`: a full drive-cache flush each time.
+ 5. Cost: about 4.9 s of a 5.9 s import (1229 files, 430 MB); CPU is only 1.15 s.
+ 6. Test, 1229 files of 360 KB: sync each 5.1 s, no sync 0.21 s, one sync at the end 0.22 s.
+ 7. Idea: sync once after the last file, before the import counts as done.
+    1. Check what fsentry promises on a crash midway (its import log).
+    2. Linux and Windows: check whether one sync covers every file there too.
+ 8. Then release fsentry and update it here with `make update`.
 
 ## Simple
 

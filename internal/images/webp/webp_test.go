@@ -136,3 +136,96 @@ func TestEncodeLossless(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeScaled(t *testing.T) {
+	tests := []struct {
+		name string
+		img  *image.NRGBA
+		w, h int
+	}{
+		{"shrink", gradient(64, 48, false), 32, 24},
+		{"same size", gradient(64, 48, false), 64, 48},
+		{"stretch to another ratio", gradient(64, 48, false), 20, 30},
+		{"grow", gradient(32, 24, false), 64, 48},
+		{"transparent half", gradient(64, 48, true), 32, 24},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := EncodeLossless(tt.img)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := DecodeScaled(data, tt.w, tt.h)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Rect != image.Rect(0, 0, tt.w, tt.h) {
+				t.Fatalf("size %v, want %dx%d", got.Rect, tt.w, tt.h)
+			}
+			// Compare with the source pixel under each output pixel's centre,
+			// premultiplied like the output: the rescaler averages, so allow a margin.
+			sw, sh := tt.img.Rect.Dx(), tt.img.Rect.Dy()
+			for y := 0; y < tt.h; y++ {
+				for x := 0; x < tt.w; x++ {
+					src := tt.img.NRGBAAt((2*x+1)*sw/(2*tt.w), (2*y+1)*sh/(2*tt.h))
+					want := color.RGBAModel.Convert(src).(color.RGBA)
+					have := got.RGBAAt(x, y)
+					if diff(have.R, want.R) > 24 || diff(have.G, want.G) > 24 || diff(have.B, want.B) > 24 || diff(have.A, want.A) > 24 {
+						t.Fatalf("pixel (%d,%d) = %v, want about %v", x, y, have, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func diff(a, b uint8) int {
+	if a > b {
+		return int(a - b)
+	}
+	return int(b - a)
+}
+
+// At its own size, DecodeScaled gives Decode's pixels, premultiplied.
+func TestDecodeScaledSameSizeMatchesDecode(t *testing.T) {
+	data, err := EncodeLossless(gradient(64, 48, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scaled, err := DecodeScaled(data, 64, 48)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(full.Pix, scaled.Pix) {
+		t.Fatal("opaque pixels differ")
+	}
+}
+
+func TestDecodeScaledRejects(t *testing.T) {
+	data, err := Encode(gradient(16, 16, false), 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		data []byte
+		w, h int
+	}{
+		{"empty", nil, 8, 8},
+		{"not webp", []byte("not a webp image at all"), 8, 8},
+		{"truncated", data[:len(data)/2], 8, 8},
+		{"zero width", data, 0, 8},
+		{"too tall", data, 8, MaxSide + 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := DecodeScaled(tt.data, tt.w, tt.h); !errors.Is(err, ErrDecode) {
+				t.Fatalf("err = %v, want ErrDecode", err)
+			}
+		})
+	}
+}

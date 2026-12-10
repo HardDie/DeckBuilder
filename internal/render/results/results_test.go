@@ -2,9 +2,11 @@ package results
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 )
 
@@ -222,5 +224,57 @@ func TestClear(t *testing.T) {
 				t.Fatal("result folder still exists:", err)
 			}
 		})
+	}
+}
+
+func TestHas(t *testing.T) {
+	root := t.TempDir()
+	f, err := Open(root, "raid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := f.Dir()
+	for _, n := range []string{"there.jpg", "stale.jpg"} {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte(n), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f, err = Open(root, "raid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !f.Has(filepath.Join(dir, "there.jpg")) {
+		t.Fatal("Has(there.jpg) = false")
+	}
+	if f.Has(filepath.Join(dir, "new.jpg")) {
+		t.Fatal("Has(new.jpg) = true")
+	}
+	f.RemoveStale()
+	// Has keeps what it was asked about; the stale file goes.
+	if got := names(t, dir); !slices.Equal(got, []string{"there.jpg"}) {
+		t.Fatalf("folder holds %v, want [there.jpg]", got)
+	}
+}
+
+// Writes from several goroutines are all kept (run with -race).
+func TestConcurrentWrites(t *testing.T) {
+	f, err := Open(t.TempDir(), "raid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Go(func() {
+			path := filepath.Join(f.Dir(), fmt.Sprintf("deck_%d.jpg", i))
+			if err := f.Write(path, writeString("x")); err != nil {
+				t.Error(err)
+			}
+			f.Has(path)
+		})
+	}
+	wg.Wait()
+	f.RemoveStale()
+	if got := names(t, f.Dir()); len(got) != 8 {
+		t.Fatalf("folder holds %v, want 8 files", got)
 	}
 }

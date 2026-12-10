@@ -37,3 +37,4 @@ These records describe **decisions already embodied in this repository**, so age
 | [029](029-card-style-per-game.md) | Card scale and back shadow per game, with deck overrides | Accepted |
 | [030](030-fonts-for-all-scripts.md) | Noto Sans for every script, CJK from the system | Accepted |
 | [031](031-per-language-names-for-tts.md) | Per-language names for TTS | Proposed |
+| [032](032-faster-sheet-drawing.md) | Faster sheet drawing: page pipeline and scaled face decode | Accepted |

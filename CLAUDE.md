@@ -391,14 +391,14 @@ Other locations:
    3. Goldens in `compose/testdata/golden` are the byte reference.
 9. Speed.
    1. WebP decode (libwebp) is the main cost, about 42 ms per 1987×2708 face.
-   2. `write.Draw` decodes and resizes faces in parallel, up to GOMAXPROCS.
+   2. `write.Decode` decodes faces in parallel, up to GOMAXPROCS.
    3. Repository `GetImage` reads only the header (`images.ImageType`).
    4. Uploads fully decode and convert to WebP (`images.ToWebP`).
    5. Never fully decode an image just to learn its format.
    6. Paint and encode stay on one goroutine.
       1. Drawing cells in the workers saved only ~3%.
       2. Drawing pages at the same time saved nothing and doubled memory.
-   7. Resize uses `stb_image_resize2` (Catmull-Rom, SIMD).
+   7. The back resizes with `stb_image_resize2` (Catmull-Rom, SIMD).
       1. See [ADR 022](docs/architecture/022-stb-image-resize.md).
       2. A full page dropped from ~1.5 s to ~0.85 s on an M4.
       3. The previous Lanczos path was removed after all four targets built.
@@ -406,6 +406,14 @@ Other locations:
       1. A deck's cards are one JSON file; every read parses all of it.
       2. 300 cards: one `GetAll` 2.3 ms, one `GetByID` per card 598 ms (M4).
       3. `catalog.Card` carries what render needs: name, description, variables, count.
+   9. Page N is painted and encoded on a goroutine while page N+1 decodes ([ADR 032](docs/architecture/032-faster-sheet-drawing.md)).
+      1. `write.Decode` and `Cells.Write` are the two halves; `Draw` runs both.
+      2. Cells are RGBA when decoded, so painting copies rows.
+   10. Faces decode straight to the cell size (`webp.DecodeScaled`, libwebp's rescaler).
+      1. No full-size face is made; the back keeps the full decode, shadow, and stb.
+   11. A card image is read directly; the card list is read only to name a missing one.
+   12. `make measure GAME=…` times a render; numbers live in ADR 032 and the roadmap.
+      1. `v2_rus_v3` (1025 cards): 21.9 s → 11.8 s full, 1.8 s → 0.64 s reused.
 10. Unchanged pages are reused across renders.
     1. See [ADR 023](docs/architecture/023-per-game-results-and-page-reuse.md).
     2. A sheet is `<deck>_<page>_<hash>.jpg`; a back is `backside_<deck>_<hash>.png`.

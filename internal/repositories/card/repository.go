@@ -295,19 +295,21 @@ func (r *card) imageCreate(gameID, collectionID, deckID string, cardID int64, da
 	return nil
 }
 
+// imageGet reads the card's image file directly.
+// Only when it fails is the card list read, to say what is missing:
+// the card (or a parent), or just its image. Reading the list first cost
+// a parse of the deck's whole card list for every image a render or the window loads.
 func (r *card) imageGet(gameID, collectionID, deckID string, cardID int64) ([]byte, error) {
-	card, err := r.get(gameID, collectionID, deckID, cardID)
-	if err != nil {
-		return nil, err
+	data, err := r.db.GetBinary(strconv.FormatInt(cardID, 10), nil, r.gamesPath, gameID, collectionID, deckID, "cards")
+	if err == nil {
+		return data, nil
 	}
-
-	data, err := r.db.GetBinary(fmt.Sprintf("%d", card.ID), nil, r.gamesPath, gameID, collectionID, deckID, "cards")
-	if err != nil {
-		return nil, repositories.MapFsentry(err, repositories.FsentrySentinels{
-			NotExist: apperr.ErrCardImageNotFound,
-		})
+	if _, getErr := r.get(gameID, collectionID, deckID, cardID); getErr != nil {
+		return nil, getErr
 	}
-	return data, nil
+	return nil, repositories.MapFsentry(err, repositories.FsentrySentinels{
+		NotExist: apperr.ErrCardImageNotFound,
+	})
 }
 
 func (r *card) imageDelete(gameID, collectionID, deckID string, cardID int64) error {

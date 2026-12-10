@@ -7,6 +7,26 @@ package webp
 #include <stdlib.h>
 #include <webp/encode.h>
 #include <webp/decode.h>
+
+// decode_scaled decodes data and scales it to w x h in one pass, with libwebp's
+// own rescaler, into premultiplied RGBA at out. It returns 1 on success.
+static int decode_scaled(const uint8_t* data, size_t size, uint8_t* out, size_t out_size, int w, int h, int stride) {
+	WebPDecoderConfig config;
+	if (!WebPInitDecoderConfig(&config)) {
+		return 0;
+	}
+	config.options.use_scaling = 1;
+	config.options.scaled_width = w;
+	config.options.scaled_height = h;
+	config.output.colorspace = MODE_rgbA;
+	config.output.is_external_memory = 1;
+	config.output.u.RGBA.rgba = out;
+	config.output.u.RGBA.stride = stride;
+	config.output.u.RGBA.size = out_size;
+	int ok = WebPDecode(data, size, &config) == VP8_STATUS_OK;
+	WebPFreeDecBuffer(&config.output);
+	return ok;
+}
 */
 import "C"
 
@@ -89,6 +109,24 @@ func Decode(data []byte) (*image.NRGBA, error) {
 		(*C.uint8_t)(unsafe.Pointer(&data[0])), C.size_t(len(data)),
 		(*C.uint8_t)(unsafe.Pointer(&img.Pix[0])), C.size_t(len(img.Pix)), C.int(img.Stride))
 	if ok == nil {
+		return nil, ErrDecode
+	}
+	return img, nil
+}
+
+// DecodeScaled decodes WebP straight to w×h, in premultiplied RGBA.
+// libwebp scales while it decodes, so no full-size image is made.
+// Its rescaler averages the source pixels each output pixel covers.
+func DecodeScaled(data []byte, w, h int) (*image.RGBA, error) {
+	if len(data) == 0 || w <= 0 || h <= 0 || w > MaxSide || h > MaxSide {
+		return nil, ErrDecode
+	}
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	ok := C.decode_scaled(
+		(*C.uint8_t)(unsafe.Pointer(&data[0])), C.size_t(len(data)),
+		(*C.uint8_t)(unsafe.Pointer(&img.Pix[0])), C.size_t(len(img.Pix)),
+		C.int(w), C.int(h), C.int(img.Stride))
+	if ok == 0 {
 		return nil, ErrDecode
 	}
 	return img, nil
