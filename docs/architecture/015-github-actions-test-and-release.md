@@ -28,11 +28,11 @@ Use option 3.
 
 1. **Tests**
    1. `//go:build !nomain` is on `main.go`.
-   2. `make test` and CI use `-race -count=1 -tags=nomain`.
+   2. `mise run test` and CI use `-race -count=1 -tags=nomain`.
    3. Packages are `.`, `./bindings/...`, `./internal/...`, and `./pkg/...`.
    4. Then `go test -tags=integration -count=1 ./internal/...`.
-   5. Go is 1.27.1.
-   6. `make ci` is that sequence.
+   5. Go is the version in `mise.toml`; CI installs it with `jdx/mise-action`.
+   6. `mise run test-all` is that sequence.
 2. **Releases**
    1. Tag `v1.2.3`.
    2. Checkout uses `fetch-depth: 0` so tags exist.
@@ -62,7 +62,7 @@ Use option 3.
 
 1. Tests run on every push.
 2. Four OS/arch archives from one tag.
-3. `make ci` matches the test workflow.
+3. `mise run test-all` matches the test workflow.
 
 ### Negative and risks
 

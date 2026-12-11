@@ -1,4 +1,4 @@
-// Fixture catalog for `make screenshots`. Loaded only when the page opens with ?screenshot=1.
+// Fixture catalog for `mise run screenshots`. Loaded only when the page opens with ?screenshot=1.
 // Pictures are the Four Souls files under docs/wiki/images/foursouls, served by Vite.
 
 const asset = name => `/screenshot-assets/${name}`

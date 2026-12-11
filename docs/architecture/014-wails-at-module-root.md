@@ -27,7 +27,7 @@ Use option 2.
 1. `main.go`, `app.go`, and `wails.json` sit at the repo root.
 2. Vue sources are `frontend/`.
 3. Catalog bindings are `bindings/`.
-4. `make build` writes `build/bin`.
+4. `mise run build` writes `build/bin`.
 5. `main.go` is the only entrypoint.
 6. `frontend/dist/.gitkeep` lets `//go:embed` compile before the first UI build.
 

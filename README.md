@@ -35,18 +35,25 @@ Clone repository:
 git clone https://github.com/HardDie/DeckBuilder
 ```
 
+The tools come from [mise](https://mise.jdx.dev/): Go, Node, yarn, and the Wails CLI.
+```
+mise install
+```
+
 Run the window
 ```
-make dev
+mise run dev
 ```
 
 Build the app
 ```
-make build
+mise run build
 ```
 
+`mise tasks` lists the other tasks.
+
 The app links two C libraries statically: libjpeg-turbo and libwebp.
-The first `make` builds them from source into `build/third_party` (see [third_party](third_party/README.md)).
+The first build makes them from source into `build/third_party` (see [third_party](third_party/README.md)).
 That needs cmake and nasm:
 
 ```
@@ -55,6 +62,7 @@ sudo apt install cmake nasm        # Ubuntu
 ```
 
 On Windows (MSYS2 MINGW64): `pacman -S make mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-nasm`.
+Run mise from that shell.
 
 The binary is in `build/bin`
 

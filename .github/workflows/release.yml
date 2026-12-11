@@ -52,18 +52,18 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.1"
-          cache: true
+      # Go, Node, yarn, and the Wails CLI at the versions in mise.toml.
+      - uses: jdx/mise-action@v5
 
-      - uses: actions/setup-node@v4
+      - name: Cache Go modules
+        uses: actions/cache@v4
         with:
-          node-version: "22"
-
-      - name: Install Yarn
-        shell: bash
-        run: npm install -g yarn@1.22.22
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/AppData/Local/go-build
+            ~/Library/Caches/go-build
+          key: go-${{ matrix.name }}-${{ hashFiles('go.sum', 'mise.toml') }}
 
       - name: Linux Wails dependencies
         if: runner.os == 'Linux'
@@ -93,7 +93,7 @@ jobs:
             mingw-w64-x86_64-nasm
 
       # The static C libraries (third_party/, ADR 028). The cache key covers every
-      # build input; make deps also checks them by content, so a hit is never stale.
+      # build input; mise run deps also checks them by content, so a hit is never stale.
       - name: Cache C libraries
         uses: actions/cache@v4
         with:
@@ -102,12 +102,13 @@ jobs:
 
       - name: Build C libraries
         if: runner.os != 'Windows'
-        run: make deps
+        run: mise run deps
 
+      # MSYS2's gcc, cmake, and nasm build the libraries; mise comes in through path-type: inherit.
       - name: Build C libraries (Windows)
         if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: make deps
+        run: mise run deps
 
       - name: Download Go modules
         shell: bash
@@ -121,23 +122,24 @@ jobs:
           done
           exit 1
 
-      - name: Install Wails CLI
+      # mise.toml pins the Wails CLI; it must match go.mod (mise run update keeps them in step).
+      - name: Check Wails CLI version
         shell: bash
         run: |
-          WAILS_VER="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
-          go install "github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VER}"
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          want="$(go list -m github.com/wailsapp/wails/v2 | cut -d' ' -f2)"
+          wails version | grep -F "$want" || { echo "Wails CLI is not $want: update mise.toml"; exit 1; }
 
       - name: Build
         shell: bash
         run: |
           # -skipbindings: committed frontend/wailsjs. Generate locally after binding changes.
-          # make build links the static C libraries from build/third_party. Ubuntu tags come from the Makefile.
+          # mise run build links the static C libraries from build/third_party.
+          # The Ubuntu WebKitGTK tag comes from scripts/wails-env.sh.
           args=(-skipbindings -platform "${{ matrix.wails_platform }}")
           if [ "${{ runner.os }}" = "Linux" ]; then
-            xvfb-run -a make build "WAILS_BUILD_ARGS=${args[*]}"
+            xvfb-run -a mise run build -- "${args[@]}"
           else
-            make build "WAILS_BUILD_ARGS=${args[*]}"
+            mise run build -- "${args[@]}"
           fi
 
       # Direct dependencies only. ldd also lists libraries that WebKitGTK loads,

@@ -1,5 +1,5 @@
 // WebP encode and decode through libwebp (BSD), linked as a static archive.
-// The Makefile passes the include folder and libwebp.a with libsharpyuv.a,
+// mise.toml passes the include folder and libwebp.a with libsharpyuv.a,
 // so this file names no library: nothing can pick a shared libwebp. See ADR 027.
 package webp
 

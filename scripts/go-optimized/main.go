@@ -2,7 +2,7 @@
 //
 // wails dev always passes -gcflags "all=-N -l". That turns off optimization and
 // inlining in all Go code, so a render is about 3.4× slower than a release build.
-// make dev passes this program to wails dev as -compiler; make dev-debug does not.
+// mise run dev passes this program to wails dev as -compiler; mise run dev-debug does not.
 // REAL_GO names the go tool to run; the default is "go" from PATH.
 package main
 

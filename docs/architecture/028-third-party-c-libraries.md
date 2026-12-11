@@ -34,25 +34,25 @@
    1. `third_party/<library>/VERSION`: version, sha256, and URL of the tarball.
    2. `third_party/<library>/build.sh`: builds static archives into a prefix.
    3. `third_party/lib.sh`: download, checksum, unpack, and the macOS slices.
-   4. `third_party/deps.mk`: included by the root Makefile.
+   4. `third_party/deps.sh`: run by `mise run deps` ([ADR 033](033-mise-for-tools-and-tasks.md)).
 2. Libraries
    1. libjpeg-turbo 3.2.0 with cmake: static only, no TurboJPEG API, tools, or tests.
    2. `REQUIRE_SIMD` is on, so a missing nasm fails the build.
    3. libwebp 1.6.0 with its `makefile.unix`: static, no threads.
    4. `stb_image_resize2.h` and its cgo wrapper are a Go package: `third_party/stbresize`.
 3. Build
-   1. `make deps` builds into `build/third_party/<os>_<arch>/`.
-   2. Every cgo target depends on it.
+   1. `mise run deps` builds into `build/third_party/<os>_<arch>/`.
+   2. Every cgo task depends on it.
    3. macOS always builds arm64 and x86_64 and joins them with `lipo`.
    4. macOS objects target 13.0, the app's minimum, including nasm's (a pre-included pragma).
    5. Tarballs are kept in `build/third_party/downloads` and checked on every use.
    6. A checksum mismatch stops the build.
 4. Rebuild
-   1. A library rebuilds when the content of its `build.sh`, `VERSION`, or `lib.sh` changes.
+   1. A library rebuilds when the content of its `build.sh`, `VERSION`, `lib.sh`, or `MACOS_MIN` changes.
    2. Its marker file names the checksum of those files, not their time.
    3. A CI cache restores old file times, so times would rebuild every run.
 5. Linking
-   1. `deps.mk` exports `CGO_ENABLED`, `CGO_CFLAGS`, and `CGO_LDFLAGS`.
+   1. `mise.toml` `[env]` sets `CGO_ENABLED`, `CGO_CFLAGS`, and `CGO_LDFLAGS`.
    2. `-L build/third_party/…/lib` comes first and the folder holds only static archives.
    3. go-libjpeg's `-ljpeg` therefore finds `libjpeg.a`.
    4. libwebp is linked by path.
@@ -64,9 +64,9 @@
 7. CI
    1. Release and test workflows install the tools and cache `build/third_party`.
    2. The cache key covers every file in `third_party/`.
-   3. Windows runs `make deps` in the MSYS2 shell.
-   4. The shared-library check after `make build` stays.
-8. One `go test` outside make: `eval "$(make -s cgo-env)"`.
+   3. Windows runs `mise run deps` in the MSYS2 shell.
+   4. The shared-library check after `mise run build` stays.
+8. One `go test`: a shell with `mise activate`, or `mise exec -- go test …`.
 
 ## Consequences
 
@@ -74,14 +74,14 @@
 
 1. The same library versions on every machine and in every release.
 2. Downloads are checked against a pinned sha256.
-3. The Makefile has no per-library or per-OS search logic.
+3. The build has no per-library or per-OS search logic.
 4. No link wrapper; `wails generate` needs no special path.
 5. A version bump is one edit to `VERSION`.
 
 ### Negative and risks
 
 1. Developers need cmake and nasm.
-2. The first `make` after a clone or a bump builds the libraries (about 30 s on an M4).
+2. The first build after a clone or a bump makes the libraries (about 30 s on an M4).
 3. Security fixes in the libraries arrive only when `VERSION` is bumped.
 
 ### Neutral

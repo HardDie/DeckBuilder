@@ -38,3 +38,4 @@ These records describe **decisions already embodied in this repository**, so age
 | [030](030-fonts-for-all-scripts.md) | Noto Sans for every script, CJK from the system | Accepted |
 | [031](031-per-language-names-for-tts.md) | Per-language names for TTS | Proposed |
 | [032](032-faster-sheet-drawing.md) | Faster sheet drawing: page pipeline and scaled face decode | Accepted |
+| [033](033-mise-for-tools-and-tasks.md) | mise for tools and tasks | Accepted |

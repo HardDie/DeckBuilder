@@ -8,7 +8,7 @@
 
 ## Context
 
-1. `make measure` times a render on a copy of a real game.
+1. `mise run measure` times a render on a copy of a real game.
 2. Game `v2_rus_v3`: 1025 cards, 9 decks, 20 pages; Apple M4, 10 cores.
 3. Before this change a full render took 21.9 s.
    1. Decode and resize ran in parallel: 10.8 s.

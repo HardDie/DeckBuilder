@@ -1,6 +1,6 @@
 //go:build measure
 
-// Speed of render, export, and import on a real game: make measure GAME=<game folder>.
+// Speed of render, export, and import on a real game: mise run measure <game folder>.
 // The game is copied into a temp data folder first; the original is only read.
 package compose_test
 

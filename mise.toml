@@ -1,0 +1,242 @@
+# Tools and tasks for DeckBuilder (ADR 033).
+# `mise install` gets the tools; `mise tasks` lists the tasks; `mise run <task>` runs one.
+# Every task runs in bash. On Windows, run mise from the MSYS2 MINGW64 shell.
+min_version = "2026.12.6"
+
+[tools]
+go = "1.27.5"
+node = "22"
+"npm:yarn" = "1.22.22"
+# Go tools build without cgo: [env] below names libraries that `mise run deps`
+# has not built yet on a fresh checkout, and these tools need none.
+# The Wails CLI matches github.com/wailsapp/wails/v2 in go.mod; `mise run update` keeps it in step.
+"go:github.com/wailsapp/wails/v2/cmd/wails" = { version = "2.17.2", install_env = { CGO_ENABLED = "0" } }
+golangci-lint = "2.15.0"
+"go:github.com/securego/gosec/v2/cmd/gosec" = { version = "2.30.0", install_env = { CGO_ENABLED = "0" } }
+
+# The static C libraries (third_party/, ADR 028) and the cgo flags that link them.
+# Set in every task and in a shell with `mise activate`, so a plain `go test` links them.
+# - pixiv/go-libjpeg asks for -ljpeg. -L points at a folder that holds only
+#   libjpeg.a, and that folder is searched before the system ones.
+# - libwebp is named by path, so nothing can pick a shared libwebp.
+# - macOS is always one universal folder: arm64 and x86_64 joined with lipo.
+[env]
+CGO_ENABLED = "1"
+DEPS_OS = "{% if os() == 'macos' %}darwin{% else %}{{ os() }}{% endif %}"
+DEPS_ARCH = "{% if os() == 'macos' %}universal{% elif arch() == 'x64' %}amd64{% else %}{{ arch() }}{% endif %}"
+# Forward slashes on Windows too: the compilers and MSYS2 bash both read them.
+DEPS_DIR = '''{{ config_root | replace(from="\\", to="/") }}/build/third_party/{{ env.DEPS_OS }}_{{ env.DEPS_ARCH }}'''
+# The oldest macOS the app supports; lib.sh reads the same file.
+# Wails adds -mmacosx-version-min=10.13 only when the flags carry none.
+DEPS_MACOS_MIN = '''{{ read_file(path="third_party/MACOS_MIN") | trim }}'''
+CGO_CFLAGS = '''-I{{ env.DEPS_DIR }}/include{% if os() == "macos" %} -mmacosx-version-min={{ env.DEPS_MACOS_MIN }}{% endif %}'''
+CGO_LDFLAGS = '''-L{{ env.DEPS_DIR }}/lib {{ env.DEPS_DIR }}/lib/libwebp.a {{ env.DEPS_DIR }}/lib/libsharpyuv.a{% if os() == "macos" %} -mmacosx-version-min={{ env.DEPS_MACOS_MIN }}{% elif os() == "linux" %} -lm{% endif %}'''
+
+[tasks.deps]
+description = "Build the static C libraries (third_party/) for this machine"
+shell = "bash -eu -o pipefail -c"
+run = "third_party/deps.sh"
+
+[tasks.version]
+description = "Set wails.json productVersion from the last git tag (PRODUCT_VERSION overrides)"
+shell = "bash -eu -o pipefail -c"
+run = "scripts/sync-product-version.sh"
+
+[tasks.dev]
+description = "Run the Wails window with frontend hot reload; Go is optimized like a build"
+depends = ["deps", "version"]
+shell = "bash -eu -o pipefail -c"
+run = '''
+source scripts/wails-env.sh
+# wails dev adds -gcflags "all=-N -l"; go-optimized drops it (scripts/go-optimized).
+compiler="$PWD/build/go-optimized/go-optimized$(go env GOEXE)"
+go build -o "$compiler" ./scripts/go-optimized
+if command -v cygpath >/dev/null 2>&1; then
+  compiler=$(cygpath -m "$compiler")
+fi
+wails dev $WAILS_TAGS -compiler "$compiler" -ldflags "$LDFLAGS"
+'''
+
+[tasks.dev-debug]
+description = "Like dev, but Go without optimization or inlining (-N -l), for a debugger"
+depends = ["deps", "version"]
+shell = "bash -eu -o pipefail -c"
+run = '''
+source scripts/wails-env.sh
+wails dev $WAILS_TAGS -ldflags "$LDFLAGS"
+'''
+
+[tasks.build]
+description = "Production binary for this machine (build/bin); VITE_PERF=1 adds the list probe"
+depends = ["deps", "version"]
+shell = "bash -eu -o pipefail -c"
+usage = '''
+arg "[wails_args]" var=#true help="More wails build flags, after --: -skipbindings -platform linux/amd64"
+'''
+run = '''
+source scripts/wails-env.sh
+wails build $WAILS_TAGS ${usage_wails_args:-} -clean -trimpath -ldflags "$LDFLAGS"
+if [ "$(uname)" = "Linux" ]; then
+  cp build/linux/install.sh build/linux/DeckBuilder.desktop build/bin/
+  cp build/appicon.png build/bin/DeckBuilder.png
+  chmod +x build/bin/install.sh
+fi
+'''
+
+[tasks.generate]
+description = "Regenerate frontend/wailsjs after changing bindings/ signatures"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = '''
+source scripts/wails-env.sh
+wails generate module $WAILS_TAGS
+'''
+
+[tasks.test]
+description = "Unit tests with -race: root, bindings, internal, pkg, third_party"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -race -count=1 -tags=nomain . ./bindings/... ./internal/... ./pkg/... ./third_party/..."
+
+[tasks.test-integration]
+description = "Integration tests under internal (build tag integration)"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -tags=integration -count=1 ./internal/..."
+
+[tasks.test-all]
+description = "Unit, then integration tests: what CI runs (.github/workflows/test.yml)"
+depends = ["test"]
+shell = "bash -eu -o pipefail -c"
+run = "mise run test-integration"
+
+[tasks.measure]
+description = "Time render, export, and import on a temp copy of a game"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+usage = '''
+arg "<game>" help="Game folder: ~/DeckBuilderData/games/<id>"
+'''
+run = '''
+MEASURE_GAME="$usage_game" go test -tags='nomain measure' -count=1 -run TestMeasure -v -timeout 30m ./internal/render/compose/
+'''
+
+[tasks.vet]
+description = "go vet: root, bindings, internal, pkg, third_party"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go vet -tags=nomain . ./bindings/... ./internal/... ./pkg/... ./third_party/..."
+
+[tasks.fmt]
+description = "gofmt check; fails and lists files that need formatting"
+shell = "bash -eu -o pipefail -c"
+run = '''
+files=$(gofmt -l $(find . -name '*.go' -not -path './frontend/*' -not -path './scripts/screenshots/*'))
+if [ -n "$files" ]; then
+  echo "$files"
+  echo "run: gofmt -w on the files above"
+  exit 1
+fi
+'''
+
+[tasks.lint]
+description = "gosec and golangci-lint (.golangci.yaml)"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = '''
+gosec -fmt=sonarqube ./... || echo "gosec found issues"
+golangci-lint run
+'''
+
+[tasks.tidy]
+description = "go mod download and tidy"
+shell = "bash -eu -o pipefail -c"
+run = '''
+go mod download
+go mod tidy
+'''
+
+[tasks.update]
+description = "Latest Go modules, the matching Wails CLI, latest npm packages; then lint and build"
+shell = "bash -eu -o pipefail -c"
+run = '''
+go get -u ./...
+go mod tidy
+wails_version=$(go list -m github.com/wailsapp/wails/v2 | cut -d' ' -f2)
+mise use "go:github.com/wailsapp/wails/v2/cmd/wails@${wails_version#v}"
+yarn --cwd frontend upgrade --latest
+yarn --cwd frontend lint
+yarn --cwd frontend build
+'''
+
+[tasks.frontend-install]
+description = "yarn install in frontend/"
+shell = "bash -eu -o pipefail -c"
+run = "yarn --cwd frontend install"
+
+[tasks.doc]
+description = "Package summary (default ./pkg/version)"
+shell = "bash -eu -o pipefail -c"
+usage = '''
+arg "[pkg]" default="./pkg/version"
+flag "--all" help="Every export too"
+'''
+run = '''
+if [ "${usage_all:-}" = "true" ]; then
+  go doc -all "$usage_pkg"
+else
+  go doc "$usage_pkg"
+fi
+'''
+
+[tasks.docs-site]
+description = "HTML godoc at PKGSITE_ADDR (default localhost:8081)"
+shell = "bash -eu -o pipefail -c"
+run = 'go run golang.org/x/pkgsite/cmd/pkgsite@latest -http "${PKGSITE_ADDR:-localhost:8081}"'
+
+[tasks.screenshots]
+description = "Regenerate wiki guide images from the Vue window"
+shell = "bash -eu -o pipefail -c"
+run = '''
+npm --prefix scripts/screenshots install
+npm --prefix scripts/screenshots exec -- playwright install chromium
+node scripts/screenshots/capture.mjs
+'''
+
+[tasks.clean]
+description = "Remove Wails and Go build artifacts"
+shell = "bash -eu -o pipefail -c"
+run = '''
+go clean
+rm -rf build/bin frontend/dist
+'''
+
+[tasks."fuzz:game"]
+description = "Fuzz the game service"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -tags=nomain -run '^$' -fuzz=FuzzGame -v ./internal/services/game"
+
+[tasks."fuzz:collection"]
+description = "Fuzz the collection service"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -tags=nomain -run '^$' -fuzz=FuzzCollection -v ./internal/services/collection"
+
+[tasks."fuzz:deck"]
+description = "Fuzz the deck service"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -tags=nomain -run '^$' -fuzz=FuzzDeck -v ./internal/services/deck"
+
+[tasks."fuzz:card"]
+description = "Fuzz the card service"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -tags=nomain -run '^$' -fuzz=FuzzCard -v ./internal/services/card"
+
+[tasks."fuzz:exif"]
+description = "Fuzz the JPEG EXIF orientation parser"
+depends = ["deps"]
+shell = "bash -eu -o pipefail -c"
+run = "go test -tags=nomain -run '^$' -fuzz=FuzzJPEGOrientation -v ./internal/images"

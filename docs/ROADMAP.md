@@ -24,8 +24,8 @@ Status values: `todo`, `in progress`, `done`, `skipped`.
 2. Prefer deleting code to adding it.
    1. Two ways to do one thing: keep the better one, remove the other.
 3. No speed work without a measurement.
-   1. Use the render timings (log level `debug`) and the list probe (`PERF=1`).
-   2. Measure with `make build` or `make dev`, never `make dev-debug`.
+   1. Use the render timings (log level `debug`) and the list probe (`VITE_PERF=1`).
+   2. Measure with `mise run build` or `mise run dev`, never `mise run dev-debug`.
 4. Every fix and every new module comes with tests.
 5. A change that contradicts an ADR updates the ADR in the same change.
 
@@ -108,7 +108,7 @@ F2. Speed of rendering
  2. Known: 1025 cards in 27 s.
  3. WebP decode is the main cost, about 42 ms per face.
  4. Measure again with the `render sheet` timings before any change.
- 5. `make measure GAME=<game folder>` times it on a copy of the game.
+ 5. `mise run measure <game folder>` times it on a copy of the game.
  6. Measured `v2_rus_v3`: 1025 cards, 9 decks, 20 pages (M4, 10 cores).
     1. Every sheet drawn: 21.9 s; every sheet reused: 1.8 s.
     2. Prepare 1.7 s: reads every image (430 MB) to hash pages, even when all are reused.
@@ -152,7 +152,7 @@ F5. fsentry syncs every file on import
  7. Idea: sync once after the last file, before the import counts as done.
     1. Check what fsentry promises on a crash midway (its import log).
     2. Linux and Windows: check whether one sync covers every file there too.
- 8. Then release fsentry and update it here with `make update`.
+ 8. Then release fsentry and update it here with `mise run update`.
 
 ## Simple
 

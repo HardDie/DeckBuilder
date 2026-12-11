@@ -25,7 +25,7 @@ It is a Wails app (Go + Vue).
    3. These Linux extras let users install it as an app.
    4. They come from `build/linux/` and `build/appicon.png`.
 4. Releases build in `.github/workflows/release.yml` on a `v*` tag.
-   1. Each target runs `make build` with `-platform`.
+   1. Each target runs `mise run build` with `-platform`.
    2. CI fails if libjpeg is a direct shared dependency on any target.
    3. It checks with `readelf -d`, `otool -L`, or `objdump -p`, never `ldd`.
    4. `ldd` lists WebKitGTK's own `libjpeg.so`, which is expected.
@@ -33,7 +33,7 @@ It is a Wails app (Go + Vue).
       1. `third_party/libwebp`: pinned 1.6.0, static, no threads.
       2. macOS joins an arm64 and an x86_64 build with `lipo`.
    6. The minimum macOS is 13.0: Go 1.27's linker supports macOS 13 and later.
-   7. Every C library is built from source by `make deps` ([ADR 028](docs/architecture/028-third-party-c-libraries.md)).
+   7. Every C library is built from source by `mise run deps` ([ADR 028](docs/architecture/028-third-party-c-libraries.md)).
       1. Sources, versions, and sha256 live in `third_party/`.
       2. CI caches `build/third_party`.
 6. Text files are LF on every checkout (`.gitattributes`).
@@ -60,35 +60,40 @@ Keep this file updated when routes, disk layout, generate rules, or layers chang
 
 ## Commands
 
+Tools and tasks live in `mise.toml` ([mise](https://mise.jdx.dev/), [ADR 033](docs/architecture/033-mise-for-tools-and-tasks.md)).
+1. `mise install` gets Go, Node, yarn, the Wails CLI, golangci-lint, and gosec.
+2. Every task runs in bash; on Windows, from the MSYS2 MINGW64 shell.
+3. There is no Makefile.
+
 All Go builds and tests need cgo and two static C libraries: libjpeg-turbo and libwebp.
-`make deps` builds them from source into `build/third_party` ([third_party](third_party/README.md)).
-Every cgo target depends on it; the first run takes about 30 s.
+`mise run deps` builds them from source into `build/third_party` ([third_party](third_party/README.md)).
+Every cgo task depends on it; the first run takes about 30 s.
 It needs cmake and nasm: `brew install cmake nasm`, or the apt / MSYS2 packages.
-`third_party/deps.mk` exports `CGO_ENABLED`, `CGO_CFLAGS`, and `CGO_LDFLAGS`.
+`mise.toml` `[env]` sets `CGO_ENABLED`, `CGO_CFLAGS`, and `CGO_LDFLAGS`.
 There is no `CC` wrapper and no `LIBRARY_PATH`.
-Prefer `make` targets over bare `go` commands.
+Prefer mise tasks over bare `go` commands.
 
 ```bash
-make dev               # Wails window with frontend hot reload
-make dev-debug         # same, Go with -N -l (no optimization) for a debugger
-make build             # production binary -> build/bin
-make test              # unit tests, -race -tags=nomain (root, bindings, internal, pkg)
-make test-integration  # go test -tags=integration ./internal/...
-make test-all          # what CI runs (.github/workflows/test.yml)
-make vet
-make fmt               # gofmt check; fails and lists files that need formatting
-make linter-install && make linter-run   # gosec + golangci-lint (.golangci.yaml)
-make generate          # regenerate frontend/wailsjs after changing bindings/ signatures
-make update            # latest Go modules, matching Wails CLI, latest npm packages; then lint + build
-make measure GAME=~/DeckBuilderData/games/<id>   # time render, export, import on a temp copy
-make fuzz_game         # also fuzz_collection, fuzz_deck, fuzz_card
-make help
+mise run dev               # Wails window with frontend hot reload
+mise run dev-debug         # same, Go with -N -l (no optimization) for a debugger
+mise run build             # production binary -> build/bin
+mise run test              # unit tests, -race -tags=nomain (root, bindings, internal, pkg, third_party)
+mise run test-integration  # go test -tags=integration ./internal/...
+mise run test-all          # what CI runs (.github/workflows/test.yml)
+mise run vet
+mise run fmt               # gofmt check; fails and lists files that need formatting
+mise run lint              # gosec + golangci-lint (.golangci.yaml)
+mise run generate          # regenerate frontend/wailsjs after changing bindings/ signatures
+mise run update            # latest Go modules, matching Wails CLI, latest npm packages; then lint + build
+mise run measure ~/DeckBuilderData/games/<id>   # time render, export, import on a temp copy
+mise run fuzz:game         # also fuzz:collection, fuzz:deck, fuzz:card, fuzz:exif
+mise tasks                 # the full list
 ```
 
-`make dev` builds Go through `scripts/go-optimized`.
+`mise run dev` builds Go through `scripts/go-optimized`.
 1. `wails dev` always adds `-gcflags "all=-N -l"`, which turns off optimization.
-2. The wrapper drops that pair, so `make dev` renders at release speed.
-3. `make dev-debug` keeps it, for a debugger.
+2. The wrapper drops that pair, so `mise run dev` renders at release speed.
+3. `mise run dev-debug` keeps it, for a debugger.
 
 Running a single test:
 1. Always pass `-tags=nomain`.
@@ -97,11 +102,13 @@ Running a single test:
 2. Packages that reach `internal/render/sheet/draw/libjpeg` also need the cgo flags.
 3. Packages that reach `internal/images` need the libwebp flags too; the repositories do.
 
-Any OS:
+Any OS, after `mise run deps` once:
 
 ```bash
-eval "$(make -s cgo-env)"   # builds the libraries if needed, then prints the exports
+# In a shell with `mise activate`, the cgo flags are already set:
 go test -race -count=1 -tags=nomain -run TestName ./internal/services/game/
+# Without it:
+mise exec -- go test -race -count=1 -tags=nomain -run TestName ./internal/services/game/
 ```
 
 The libjpeg link stays static without a wrapper.
@@ -122,7 +129,7 @@ Tests:
 
 Frontend:
 1. `frontend/` is Vue 3 + Vite + Pinia + naive-ui, managed with yarn.
-2. Install with `make frontend-install`.
+2. Install with `mise run frontend-install`.
 3. Lint with `yarn --cwd frontend lint`.
 4. naive-ui components are registered one by one in `frontend/src/main.js`.
    1. A new `<n-…>` tag must be added there.
@@ -281,7 +288,7 @@ UI calls:
 4. DTO timestamps are RFC3339 strings.
    1. Wails bindings cannot resolve `time.Time`.
    2. Entities stay `time.Time`.
-5. Generated JS lives in `frontend/wailsjs` (`make generate`).
+5. Generated JS lives in `frontend/wailsjs` (`mise run generate`).
 6. If the GUI needs a field, add it to the existing DTO with `json` tags.
 7. Files go to bindings as `[]byte`, sent from JS as a base64 string.
    1. Use `fileToBase64` in `frontend/src/api/wails.js`.
@@ -413,7 +420,7 @@ Other locations:
    10. Faces decode straight to the cell size (`webp.DecodeScaled`, libwebp's rescaler).
       1. No full-size face is made; the back keeps the full decode, shadow, and stb.
    11. A card image is read directly; the card list is read only to name a missing one.
-   12. `make measure GAME=…` times a render; numbers live in ADR 032 and the roadmap.
+   12. `mise run measure <game folder>` times a render; numbers live in ADR 032 and the roadmap.
       1. `v2_rus_v3` (1025 cards): 21.9 s → 11.8 s full, 1.8 s → 0.64 s reused.
 10. Unchanged pages are reused across renders.
     1. See [ADR 023](docs/architecture/023-per-game-results-and-page-reuse.md).
@@ -434,8 +441,8 @@ Other locations:
     2. `write.Draw` returns `write.Timings`; `compose` logs them.
     3. `render finished` (Info) carries `duration_ms`.
     4. Turn them on with the log level setting (`debug`).
-    5. `make dev-debug` compiles Go with `-N -l`: a render is about 3.4× slower.
-    6. Measure speed with `make dev` or `make build`, never `make dev-debug`.
+    5. `mise run dev-debug` compiles Go with `-N -l`: a render is about 3.4× slower.
+    6. Measure speed with `mise run dev` or `mise run build`, never `mise run dev-debug`.
 12. Rendering reads WebP only ([ADR 027](docs/architecture/027-webp-image-storage.md)).
     1. `GenerateGame` calls `migration.EnsureConverted` after the missing-image check.
     2. An unmarked game whose images are all WebP is marked and renders.

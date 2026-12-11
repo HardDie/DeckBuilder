@@ -92,4 +92,4 @@ To let other players see the cards, follow [Steam Cloud](Steam-Cloud). That page
 
 Card faces, card backs, and the logo are from [foursouls.com](https://foursouls.com/), the site for The Binding of Isaac: Four Souls. The files in `images/foursouls/` are those images, scaled down for this wiki. They are an example catalog, not assets shipped with DeckBuilder.
 
-After the window layout changes, regenerate the four pictures with `make screenshots`.
+After the window layout changes, regenerate the four pictures with `mise run screenshots`.

@@ -1,5 +1,5 @@
 // Speed probe for list loading. It is on only in a build made with
-// VITE_PERF=1 (make build PERF=1); otherwise every call does nothing.
+// VITE_PERF=1 (VITE_PERF=1 mise run build); otherwise every call does nothing.
 //
 // One run is one list load:
 //   fetch  - the List binding call, until its data arrives;

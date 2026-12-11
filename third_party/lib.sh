@@ -76,5 +76,6 @@ build_all() {
 }
 
 # The oldest macOS the app supports: Go 1.27's linker supports macOS 13 and later.
-# deps.mk reads this line for the app's own cgo flags; keep Info.plist in step.
-MACOS_MIN=13.0
+# mise.toml reads the same file for the app's own cgo flags; keep Info.plist in step.
+# build.sh sets dir to its own folder before it sources this file.
+MACOS_MIN=$(cat "$dir/../MACOS_MIN")
