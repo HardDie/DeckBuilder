@@ -1,6 +1,9 @@
 <template>
   <div class="page-header">
-    <n-drawer v-model:show="isDrawer">
+    <n-drawer
+      v-model:show="isDrawer"
+      :auto-focus="false"
+    >
       <n-drawer-content
         title="Filters"
         footer-style="flex-direction: column;"
@@ -8,6 +11,7 @@
         <n-form>
           <n-form-item label="Search:">
             <n-input
+              ref="searchInput"
               v-model:value="searchModel"
               placeholder=""
               @input="onSearch"
@@ -110,12 +114,12 @@
           <Icon
             class="icon header__button"
             size="24"
-            @click="isDrawer = true"
+            @click="openSearch"
           >
             <SearchOutlined />
           </Icon>
         </template>
-        <span>Filters</span>
+        <span>Filters ({{ findShortcut }})</span>
       </n-tooltip>
       <n-tooltip
         v-if="props.withReplace"
@@ -161,7 +165,7 @@ import {
   SettingsOutlined,
 } from '@vicons/material'
 import { Icon } from '@vicons/utils'
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { useStore } from '@/stores/main'
@@ -206,6 +210,37 @@ const emit = defineEmits([
 ])
 
 const isDrawer = ref(false)
+const searchInput = ref(null)
+
+// Ctrl+F (Cmd+F on macOS) works like a browser's find: it opens the filters,
+// puts the cursor in the search field, and selects what is already typed.
+// Escape closes the drawer (naive-ui's default); the search text stays.
+const isMac = /Mac/.test(navigator.platform)
+const findShortcut = isMac ? '⌘F' : 'Ctrl+F'
+
+const openSearch = () => {
+  isDrawer.value = true
+  nextTick(() => {
+    searchInput.value?.focus()
+    searchInput.value?.select()
+  })
+}
+
+// e.code, not e.key: with a Russian layout the F key reports "а".
+// An open dialog keeps the key; the progress overlays already block every key.
+const onFindKey = e => {
+  const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
+  if (!mod || e.altKey || e.shiftKey || e.code !== 'KeyF') {
+    return
+  }
+  if (!props.showButtons || document.querySelector('.modal')) {
+    return
+  }
+  e.preventDefault()
+  openSearch()
+}
+
+onMounted(() => window.addEventListener('keydown', onFindKey))
 
 const drawerOptions = [
   {
@@ -262,6 +297,7 @@ const searchModel = computed({
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onFindKey)
   mainStore.setSearch('')
 })
 </script>

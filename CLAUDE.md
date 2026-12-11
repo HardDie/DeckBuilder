@@ -182,6 +182,7 @@ Must have:
       1. It polls `Game.ImportStatus`; fsentry reports each file written.
 7. Duplicate a game.
 8. Search filters the list on screen by name (`List` with `search`).
+   1. Ctrl+F (Cmd+F on macOS) opens Filters with the cursor in search (UC-19).
 9. Replace local `file://` image paths in generated JSON with hosted URLs.
 10. Optional TTS spawn after generate, via the External Editor port.
 11. Settings persist in the fsentry store.
