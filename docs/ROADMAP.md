@@ -73,6 +73,28 @@ W4. Tests for the frontend
  4. Candidates: `api/wails.js`, `notify.js`, `composables/progress.js`.
  5. Pick the smallest runner that works with Vite.
 
+W5. A second launch runs startup before it exits
+ 1. Status: `todo`.
+ 2. Wails checks `SingleInstanceLock` only inside `wails.Run` (`main.go`).
+ 3. Before that, `wire()` and `main()` already ran in full.
+    1. `logger.Init` rotates the log the first copy is writing.
+    2. fsentry and the catalog open the data folder.
+    3. The HTTP server takes the next port (5001).
+ 4. Then the second copy focuses the first window and exits.
+ 5. Effect on the log.
+    1. macOS and Linux: the first copy keeps writing into `deckbuilder.1.log`.
+    2. Windows: the rename should fail; the second copy logs to the console only.
+    3. Seen in the log as a short block of lines with another `pid`.
+ 6. Fix: `pkg/instance` takes an OS lock on `DeckBuilderData/.lock` first in `main()`.
+    1. Unix: `syscall.Flock`; Windows: `windows.LockFileEx` (`golang.org/x/sys`, already a dependency).
+    2. The OS drops the lock when the process dies; no stale lock.
+    3. Lock held: skip `wire()` and the HTTP server.
+    4. Then call `wails.Run` with only `SingleInstanceLock`, to focus the first window.
+ 7. Smaller fix, not chosen: `pkg/logger` rotates only while it holds a lock file.
+    1. It fixes the log, but the data folder and the port are still touched.
+ 8. The fix changes startup order: write an ADR with it.
+ 9. Tests: two processes, the second exits without rotating the log.
+
 ## Fast
 
 F1. Speed of list loading
