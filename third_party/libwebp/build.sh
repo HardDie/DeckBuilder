@@ -24,8 +24,21 @@ build_one() {
     MINGW* | MSYS* | CYGWIN*) cc=gcc ;;
     *) cc=${CC:-cc} ;;
   esac
+  # makefile.unix never builds the AVX2 files, but lossless.c calls their init
+  # whenever the compiler targets AVX2 (a -march default, for one): build them here.
+  # On x86_64 they get -mavx2 and run only on a CPU that has it, as in libwebp's CMake.
+  # Elsewhere they compile to empty stubs.
+  avx2=""
+  case "${arch:-$(uname -m)}" in
+    x86_64 | amd64) avx2="-mavx2" flags="$flags -DWEBP_HAVE_AVX2" ;;
+  esac
   make -C "$src" -f makefile.unix -j"$(jobs)" CC="$cc" EXTRA_FLAGS="$flags" \
     src/libwebp.a sharpyuv/libsharpyuv.a >/dev/null
+  for f in lossless_avx2 lossless_enc_avx2; do
+    # shellcheck disable=SC2086 # flags and avx2 are word lists.
+    $cc -O3 -DNDEBUG $flags $avx2 -I"$src" -c "$src/src/dsp/$f.c" -o "$src/src/dsp/$f.o"
+  done
+  ar r "$src/src/libwebp.a" "$src/src/dsp/lossless_avx2.o" "$src/src/dsp/lossless_enc_avx2.o"
   mkdir -p "$out/lib" "$out/include/webp"
   cp "$src/src/libwebp.a" "$src/sharpyuv/libsharpyuv.a" "$out/lib/"
   # makefile.unix archives with "ar r"; the index lets every linker read them.

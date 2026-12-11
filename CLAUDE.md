@@ -32,6 +32,7 @@ It is a Wails app (Go + Vue).
    5. libwebp is built from source on every target and checked the same way.
       1. `third_party/libwebp`: pinned 1.6.0, static, no threads.
       2. macOS joins an arm64 and an x86_64 build with `lipo`.
+      3. `build.sh` adds the AVX2 files that libwebp's `makefile.unix` skips.
    6. The minimum macOS is 13.0: Go 1.27's linker supports macOS 13 and later.
    7. Every C library is built from source by `mise run deps` ([ADR 028](docs/architecture/028-third-party-c-libraries.md)).
       1. Sources, versions, and sha256 live in `third_party/`.
