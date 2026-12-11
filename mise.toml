@@ -139,10 +139,19 @@ fi
 '''
 
 [tasks.lint]
+description = "lint:go and lint:vue"
+depends = ["lint:go", "lint:vue"]
+
+[tasks."lint:go"]
 description = "golangci-lint (.golangci.yaml), gosec included; fails on any finding"
 depends = ["deps"]
 shell = "bash -eu -o pipefail -c"
 run = "golangci-lint run"
+
+[tasks."lint:vue"]
+description = "ESLint in frontend/; fails on any warning"
+shell = "bash -eu -o pipefail -c"
+run = "yarn --cwd frontend lint"
 
 [tasks.tidy]
 description = "go mod download and tidy"

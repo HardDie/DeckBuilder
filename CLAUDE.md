@@ -82,7 +82,9 @@ mise run test-integration  # go test -tags=integration ./internal/...
 mise run test-all          # what CI runs (.github/workflows/test.yml)
 mise run vet
 mise run fmt               # gofmt check; fails and lists files that need formatting
-mise run lint              # golangci-lint (.golangci.yaml), gosec included
+mise run lint              # lint:go + lint:vue
+mise run lint:go           # golangci-lint (.golangci.yaml), gosec included
+mise run lint:vue          # ESLint in frontend/, no warnings allowed
 mise run generate          # regenerate frontend/wailsjs after changing bindings/ signatures
 mise run update            # latest Go modules, matching Wails CLI, latest npm packages; then lint + build
 mise run measure ~/DeckBuilderData/games/<id>   # time render, export, import on a temp copy
