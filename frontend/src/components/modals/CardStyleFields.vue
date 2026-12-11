@@ -44,7 +44,6 @@ import { computed, ref, watch } from 'vue'
 import api from '@/api'
 import { defaultStyle, maxScale, minScale } from './cardStyle'
 
-const emit = defineEmits(['update:modelValue'])
 const props = defineProps({
   modelValue: {
     type: Object,
@@ -60,7 +59,7 @@ const props = defineProps({
     default: '',
   },
 })
-
+const emit = defineEmits(['update:modelValue'])
 const update = patch => emit('update:modelValue', { ...props.modelValue, ...patch })
 
 // field is a v-model for one field of the style form.

@@ -45,6 +45,15 @@ import { useDialog } from 'naive-ui'
 import { notify } from '@/notify'
 import { useSystemStore } from '@/stores/system'
 
+const props = defineProps({
+  show: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const emit = defineEmits(['update:show'])
+
 // Same values as entities/settings (LogLevel*), lowest first.
 const logLevels = [
   { label: 'Debug', value: 'debug' },
@@ -52,14 +61,6 @@ const logLevels = [
   { label: 'Warn', value: 'warn' },
   { label: 'Error', value: 'error' },
 ]
-
-const emit = defineEmits(['update:show'])
-const props = defineProps({
-  show: {
-    type: Boolean,
-    default: false,
-  },
-})
 
 const systemStore = useSystemStore()
 

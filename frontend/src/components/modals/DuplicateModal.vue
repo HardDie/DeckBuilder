@@ -24,7 +24,6 @@
 import UiModal from '@/components/ui/uiModal.vue'
 import { computed, ref } from 'vue'
 
-const emit = defineEmits(['update:show', 'submit'])
 const props = defineProps({
   show: {
     type: Boolean,
@@ -35,7 +34,7 @@ const props = defineProps({
     default: () => {},
   },
 })
-
+const emit = defineEmits(['update:show', 'submit'])
 const isModalModel = computed({
   get() {
     return props.show

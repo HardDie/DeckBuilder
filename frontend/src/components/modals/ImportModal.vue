@@ -53,14 +53,13 @@ import { ArchiveOutlined } from '@vicons/material'
 import { OnFileDrop, OnFileDropOff } from '../../../wailsjs/runtime/runtime'
 import api from '@/api'
 
-const emit = defineEmits(['update:show', 'submit'])
 const props = defineProps({
   show: {
     type: Boolean,
     default: false,
   },
 })
-
+const emit = defineEmits(['update:show', 'submit'])
 const isModalModel = computed({
   get() {
     return props.show

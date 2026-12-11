@@ -171,20 +171,6 @@ import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { useStore } from '@/stores/main'
 import { palette } from '@/theme'
 
-const mainStore = useStore()
-
-// The breadcrumb sits on the green header: light text, and a darker green on hover.
-const breadcrumbTheme = {
-  itemTextColor: palette.paper,
-  itemTextColorHover: palette.paper,
-  itemTextColorPressed: palette.paper,
-  itemTextColorActive: palette.paper,
-  separatorColor: palette.paper,
-  itemColorHover: palette['brand-dark'],
-  itemColorPressed: palette.forest,
-}
-const router = useRouter()
-
 const props = defineProps({
   showButtons: {
     type: Boolean,
@@ -200,14 +186,21 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits([
-  'on-add',
-  'on-import',
-  'on-sort',
-  'on-filters',
-  'on-replace',
-  'on-settings',
-])
+const emit = defineEmits(['on-add', 'on-import', 'on-filters', 'on-replace', 'on-settings'])
+
+const mainStore = useStore()
+
+// The breadcrumb sits on the green header: light text, and a darker green on hover.
+const breadcrumbTheme = {
+  itemTextColor: palette.paper,
+  itemTextColorHover: palette.paper,
+  itemTextColorPressed: palette.paper,
+  itemTextColorActive: palette.paper,
+  separatorColor: palette.paper,
+  itemColorHover: palette['brand-dark'],
+  itemColorPressed: palette.forest,
+}
+const router = useRouter()
 
 const isDrawer = ref(false)
 const searchInput = ref(null)

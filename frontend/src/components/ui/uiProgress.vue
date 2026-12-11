@@ -5,7 +5,7 @@
   <n-progress
     type="line"
     :percentage="Math.floor(percent || 0)"
-    :indicator-placement="'inside'"
+    indicator-placement="inside"
     processing
   />
   <p

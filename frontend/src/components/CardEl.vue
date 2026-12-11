@@ -1,5 +1,8 @@
 <template>
-  <div :class="['card', { 'card--hover': clickable }]">
+  <div
+    class="card"
+    :class="{ 'card--hover': clickable }"
+  >
     <maybe-tooltip :text="description">
       <div class="img-wrap">
         <img
@@ -47,32 +50,6 @@ import { NTooltip } from 'naive-ui'
 import { WarningAmberRound } from '@vicons/material'
 import { palette } from '@/theme'
 
-// Shown instead of a broken image when a deck or card has no image yet.
-// A data: URL cannot read CSS variables or the app's fonts, so the color comes
-// from the palette and the font is the system's.
-const noImageSrc =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="205" height="288" viewBox="0 0 205 288">' +
-      `<rect width="205" height="288" fill="${palette['sand-2']}"/>` +
-      `<text x="102" y="150" font-family="sans-serif" font-size="18" fill="${palette.deep}" text-anchor="middle">No image</text>` +
-      '</svg>',
-  )
-
-// MaybeTooltip shows the description on hover. A card without one gets no
-// tooltip component at all: a long list builds far fewer components.
-const MaybeTooltip = (props, { slots }) =>
-  props.text
-    ? h(
-        NTooltip,
-        { trigger: 'hover', placement: 'bottom', delay: 1000 },
-        { trigger: slots.default, default: () => h('span', props.text) },
-      )
-    : slots.default()
-MaybeTooltip.props = ['text']
-
-const emit = defineEmits(['image-size', 'card-click', 'on-context-menu', 'on-double-click'])
-
 const props = defineProps({
   name: {
     type: String,
@@ -119,6 +96,31 @@ const props = defineProps({
     default: null,
   },
 })
+
+const emit = defineEmits(['image-size', 'card-click', 'on-context-menu', 'on-double-click'])
+
+// Shown instead of a broken image when a deck or card has no image yet.
+// A data: URL cannot read CSS variables or the app's fonts, so the color comes
+// from the palette and the font is the system's.
+const noImageSvg = [
+  '<svg xmlns="http://www.w3.org/2000/svg" width="205" height="288" viewBox="0 0 205 288">',
+  `<rect width="205" height="288" fill="${palette['sand-2']}"/>`,
+  `<text x="102" y="150" font-family="sans-serif" font-size="18" fill="${palette.deep}" text-anchor="middle">No image</text>`,
+  '</svg>',
+].join('')
+const noImageSrc = `data:image/svg+xml;utf8,${encodeURIComponent(noImageSvg)}`
+
+// MaybeTooltip shows the description on hover. A card without one gets no
+// tooltip component at all: a long list builds far fewer components.
+const MaybeTooltip = ({ text }, { slots }) =>
+  text
+    ? h(
+        NTooltip,
+        { trigger: 'hover', placement: 'bottom', delay: 1000 },
+        { trigger: slots.default, default: () => h('span', text) },
+      )
+    : slots.default()
+MaybeTooltip.props = ['text']
 
 // A lazy image has no size until it loads. Without a box, every unloaded card
 // is 0 px tall and "in view", so all of them load at once. Once loaded, the

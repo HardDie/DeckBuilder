@@ -137,6 +137,8 @@ Frontend:
 5. Vite 8 and ESLint 10 need Node 20.19+ or 22.13+; CI uses 22.
    1. `yarn build` lints (`vite-plugin-eslint2`, `build: true`) and fails on an error.
    2. Lint config: `frontend/eslint.config.mjs` (flat config); Prettier 3 runs as an ESLint rule.
+   3. Strict: every rule is an error; `yarn lint` checks only and allows no warnings.
+   4. `yarn lint:fix` applies the fixes.
 6. Component styles are `<style scoped>`.
    1. `App.vue` holds only page-wide rules: body and scrollbars.
    2. naive-ui internals are styled through `:deep()`.

@@ -111,9 +111,6 @@ import { notify } from '@/notify'
 import { useImagePreview } from '@/composables/imagePreview'
 import { styleForm, styleRequest } from './cardStyle'
 
-const route = useRoute()
-
-const emit = defineEmits(['update:show', 'submit'])
 const props = defineProps({
   show: {
     type: Boolean,
@@ -136,6 +133,10 @@ const props = defineProps({
     default: false,
   },
 })
+
+const emit = defineEmits(['update:show', 'submit'])
+
+const route = useRoute()
 
 const isModalModel = computed({
   get() {

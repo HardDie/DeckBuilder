@@ -52,16 +52,16 @@ import { computed, ref, watch } from 'vue'
 import { ArchiveOutlined } from '@vicons/material'
 import { useReplaceStore } from '@/stores/replace'
 
-const replaceStore = useReplaceStore()
-
-const emit = defineEmits(['update:show', 'submit'])
-
 const props = defineProps({
   show: {
     type: Boolean,
     default: false,
   },
 })
+
+const emit = defineEmits(['update:show', 'submit'])
+
+const replaceStore = useReplaceStore()
 
 const isModalModel = computed({
   get() {
