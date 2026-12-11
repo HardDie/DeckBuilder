@@ -513,6 +513,8 @@ File formats:
       1. Failures carry `path` and `err`.
       2. At `debug`, each import step is a line (`import folder: …`), one per file.
       3. The game service adds `game import started` / `finished` / `failed` at Info and Warn.
+   9. Every line carries `pid` (`pkg/logger`).
+      1. It tells apart two running copies, and one launch from the next.
 8. A game's `.info.json` data has `image_format: "webp"` once all its images are WebP.
    1. New games get it at once; see [ADR 027](docs/architecture/027-webp-image-storage.md).
    2. Collections and decks never carry it.

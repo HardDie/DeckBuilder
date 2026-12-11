@@ -125,6 +125,8 @@ func openRotated(path string, maxSize int64, keep int) (*os.File, error) {
 }
 
 // newHandler adds the source file and line only to Warn and Error lines.
+// Every line carries the process id, so lines from two running copies
+// of the app, or from two launches, can be told apart in one file.
 func newHandler(w io.Writer, opts Options) slog.Handler {
 	build := func(source bool) slog.Handler {
 		ho := &slog.HandlerOptions{Level: &level, AddSource: source, ReplaceAttr: shortSource}
@@ -133,7 +135,8 @@ func newHandler(w io.Writer, opts Options) slog.Handler {
 		}
 		return slog.NewJSONHandler(w, ho)
 	}
-	return sourceOnWarn{plain: build(false), withSource: build(true)}
+	pid := []slog.Attr{slog.Int("pid", os.Getpid())}
+	return sourceOnWarn{plain: build(false).WithAttrs(pid), withSource: build(true).WithAttrs(pid)}
 }
 
 // shortSource keeps only the file name of the source; the function already names the package.

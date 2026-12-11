@@ -77,3 +77,6 @@
    1. `pkg/logger` stays free of framework code.
 4. The console gets every level on stderr.
 5. `internal/logger` was removed.
+6. 2026-12-11: every line carries `pid`, the process id.
+   1. Two copies of the app may write one file at once.
+   2. `pid` tells their lines apart, and one launch from the next.

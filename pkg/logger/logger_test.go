@@ -3,6 +3,7 @@ package logger
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log"
 	"log/slog"
 	"os"
@@ -64,6 +65,9 @@ func TestJSONFileAndConsole(t *testing.T) {
 	if info["msg"] != "render finished" || info["level"] != "INFO" || info["game"] != "raid" || info["sheets"] != float64(3) {
 		t.Fatalf("info line %v", info)
 	}
+	if info["pid"] != float64(os.Getpid()) || warn["pid"] != float64(os.Getpid()) {
+		t.Fatalf("every line needs the pid: %v %v", info, warn)
+	}
 	if _, ok := info["source"]; ok {
 		t.Fatal("info lines carry no source")
 	}
@@ -87,7 +91,7 @@ func TestTextFormatAndLevel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(body), `level=DEBUG msg="shown at Debug" k=1`) {
+	if !strings.Contains(string(body), fmt.Sprintf(`level=DEBUG msg="shown at Debug" pid=%d k=1`, os.Getpid())) {
 		t.Fatalf("text line %q", body)
 	}
 }
