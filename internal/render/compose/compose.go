@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -212,7 +213,7 @@ func notConvertedMessage(images []servicesMigration.NotConverted, decks map[cata
 		case n.CardID != 0:
 			card := cardNames[cardKey{n.Collection, n.Deck, n.CardID}]
 			if card == "" {
-				card = fmt.Sprint(n.CardID)
+				card = strconv.FormatInt(n.CardID, 10)
 			}
 			return fmt.Sprintf("card %q in deck %q", card, deck)
 		case n.Deck != "":
@@ -295,7 +296,7 @@ func (s *runner) run(
 	t.sheets, step = time.Since(step), time.Now()
 
 	err = folder.Write(plan.JSONPath, func(tmp string) error {
-		return fs.CreateAndProcess(tmp, plan.Root, fs.JsonToWriter[tts_entity.RootObjects])
+		return fs.CreateAndProcess(tmp, plan.Root, fs.JSONToWriter[tts_entity.RootObjects])
 	})
 	if err != nil {
 		return err

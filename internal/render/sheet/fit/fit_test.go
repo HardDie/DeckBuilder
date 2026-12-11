@@ -24,8 +24,8 @@ func TestResize(t *testing.T) {
 func TestResizeMatchesLanczos(t *testing.T) {
 	t.Parallel()
 	src := image.NewNRGBA(image.Rect(0, 0, 262, 192))
-	for y := 0; y < 192; y++ {
-		for x := 0; x < 262; x++ {
+	for y := range 192 {
+		for x := range 262 {
 			src.SetNRGBA(x, y, color.NRGBA{uint8(x), uint8(y), uint8(x ^ y), 255})
 		}
 	}

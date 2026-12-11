@@ -11,8 +11,8 @@ import (
 // gradient is an opaque test picture, or one whose left half is transparent.
 func gradient(w, h int, alpha bool) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			c := color.NRGBA{uint8(x * 255 / w), uint8(y * 255 / h), 128, 255}
 			if alpha && x < w/2 {
 				c.A = 0
@@ -121,8 +121,8 @@ func TestEncodeLossless(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for y := 0; y < 48; y++ {
-		for x := 0; x < 64; x++ {
+	for y := range 48 {
+		for x := range 64 {
 			want := img.NRGBAAt(x, y)
 			if want.A == 0 {
 				if a := got.NRGBAAt(x, y).A; a != 0 {
@@ -165,8 +165,8 @@ func TestDecodeScaled(t *testing.T) {
 			// Compare with the source pixel under each output pixel's centre,
 			// premultiplied like the output: the rescaler averages, so allow a margin.
 			sw, sh := tt.img.Rect.Dx(), tt.img.Rect.Dy()
-			for y := 0; y < tt.h; y++ {
-				for x := 0; x < tt.w; x++ {
+			for y := range tt.h {
+				for x := range tt.w {
 					src := tt.img.NRGBAAt((2*x+1)*sw/(2*tt.w), (2*y+1)*sh/(2*tt.h))
 					want := color.RGBAModel.Convert(src).(color.RGBA)
 					have := got.RGBAAt(x, y)

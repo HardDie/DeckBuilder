@@ -1,6 +1,7 @@
 package network
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
@@ -41,7 +42,7 @@ func download(client *http.Client, source string, limit int64) ([]byte, error) {
 	}
 
 	// GET request for image
-	req, err := http.NewRequest(http.MethodGet, imageURL.String(), nil)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, imageURL.String(), http.NoBody)
 	if err != nil {
 		slog.Warn("image link is not a URL", "url", source, "err", err)
 		return nil, apperr.ErrDownloadBadURL

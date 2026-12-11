@@ -6,7 +6,7 @@ import (
 	"io"
 )
 
-func JsonToWriter[T any](w io.Writer, data T) error {
+func JSONToWriter[T any](w io.Writer, data T) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "	")
 	if err := enc.Encode(data); err != nil {

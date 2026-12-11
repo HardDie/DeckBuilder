@@ -37,10 +37,10 @@ root:
 	for itemID, item := range objects {
 		switch item.GetName() {
 		case "Deck":
-			deck := item.(tts_entity.DeckObject)
+			deck := mustAs[tts_entity.DeckObject](item)
 			l.loopCard(colID, itemID, colNickname, deck.Nickname, deck.ContainedObjects)
 		case "Card":
-			card := item.(tts_entity.Card)
+			card := mustAs[tts_entity.Card](item)
 			if debug {
 				fmt.Println(" -> -> card:", card.Nickname)
 			}
@@ -52,11 +52,11 @@ root:
 				if !ok {
 					l.uniqRead[label] = 1
 				} else {
-					l.uniqRead[label] += 1
+					l.uniqRead[label]++
 					label += "." + strconv.Itoa(index)
 				}
 				if c, ok := l.cards[label]; ok {
-					cardSrc := l.ruBag.ObjectStates[0].ContainedObjects[colID].ContainedObjects[itemID].(tts_entity.Card)
+					cardSrc := mustAs[tts_entity.Card](l.ruBag.ObjectStates[0].ContainedObjects[colID].ContainedObjects[itemID])
 					cardSrc.States = map[string]tts_entity.Card{
 						"2": c,
 					}
@@ -86,11 +86,11 @@ root:
 			if !ok {
 				l.uniqRead[label] = 1
 			} else {
-				l.uniqRead[label] += 1
+				l.uniqRead[label]++
 				label += "." + strconv.Itoa(index)
 			}
 			if c, ok := l.cards[label]; ok {
-				deckSrc := l.ruBag.ObjectStates[0].ContainedObjects[colID].ContainedObjects[deckID].(tts_entity.DeckObject)
+				deckSrc := mustAs[tts_entity.DeckObject](l.ruBag.ObjectStates[0].ContainedObjects[colID].ContainedObjects[deckID])
 				deckSrc.ContainedObjects[cardID].States = map[string]tts_entity.Card{
 					"2": c,
 				}

@@ -28,30 +28,26 @@ type Cards struct {
 }
 
 func readCards(path string) Cards {
-	file, err := os.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Fatal(err)
 	}
-	defer file.Close()
 
 	var ret Cards
-	err = json.NewDecoder(file).Decode(&ret)
+	err = json.Unmarshal(data, &ret)
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	return ret
 }
-func writeCards(path string, cards Cards) {
-	file, err := os.Create(path)
-	if err != nil {
-		log.Fatal(err.Error())
-	}
-	defer file.Close()
 
-	enc := json.NewEncoder(file)
-	enc.SetIndent("", "	")
-	err = enc.Encode(cards)
+func writeCards(path string, cards Cards) {
+	data, err := json.MarshalIndent(cards, "", "\t")
+	if err != nil {
+		log.Fatal(err)
+	}
+	err = os.WriteFile(path, append(data, '\n'), 0o644)
 	if err != nil {
 		log.Fatal(err)
 	}

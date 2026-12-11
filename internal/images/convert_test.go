@@ -26,8 +26,8 @@ import (
 func picture(alpha bool) *image.NRGBA {
 	const w, h = 96, 64
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			c := color.NRGBA{uint8(x * 255 / w), uint8(y * 255 / h), uint8((x ^ y) * 4), 255}
 			if alpha && x < w/3 {
 				c.A = 0
@@ -116,8 +116,8 @@ func formatOf(t *testing.T, data []byte) string {
 // with the source's left (red) half on top.
 func TestToWebPAppliesOrientation(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 80, 40))
-	for y := 0; y < 40; y++ {
-		for x := 0; x < 80; x++ {
+	for y := range 40 {
+		for x := range 80 {
 			c := color.NRGBA{B: 220, A: 255}
 			if x < 40 {
 				c = color.NRGBA{R: 220, A: 255}
@@ -188,8 +188,8 @@ func TestPSNR(t *testing.T) {
 func smooth() *image.NRGBA {
 	const w, h = 128, 96
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
+	for y := range h {
+		for x := range w {
 			img.SetNRGBA(x, y, color.NRGBA{uint8(x * 255 / w), uint8(y * 255 / h), 128, 255})
 		}
 	}
@@ -199,8 +199,8 @@ func smooth() *image.NRGBA {
 // thinLines is 1-px red strokes on blue: lossy halves color resolution and blurs them.
 func thinLines() *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, 128, 96))
-	for y := 0; y < 96; y++ {
-		for x := 0; x < 128; x++ {
+	for y := range 96 {
+		for x := range 128 {
 			c := color.NRGBA{20, 40, 200, 255}
 			if x%7 == 0 || y%9 == 0 {
 				c = color.NRGBA{230, 30, 30, 255}
@@ -215,8 +215,8 @@ func thinLines() *image.NRGBA {
 func pixelArt() *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, 128, 96))
 	pal := []color.NRGBA{{255, 0, 0, 255}, {0, 200, 0, 255}, {0, 0, 255, 255}, {255, 220, 0, 255}, {255, 255, 255, 255}, {0, 0, 0, 255}}
-	for y := 0; y < 96; y++ {
-		for x := 0; x < 128; x++ {
+	for y := range 96 {
+		for x := range 128 {
 			img.SetNRGBA(x, y, pal[((x/4)*7+(y/4)*13)%len(pal)])
 		}
 	}

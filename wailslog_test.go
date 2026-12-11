@@ -21,7 +21,7 @@ func TestWailsLogger(t *testing.T) {
 	wailsLogger{}.Error("bridge failed") // the source must be this line, not wailslog.go
 
 	var got []map[string]any
-	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 		var m map[string]any
 		if err := json.Unmarshal([]byte(line), &m); err != nil {
 			t.Fatalf("not JSON: %q", line)

@@ -89,8 +89,7 @@ func Prepare(
 	readDone := time.Now()
 	pages, backs, err := layout.Pages(dir, measured)
 	layoutDone := time.Now()
-	var imageErr *layout.ImageError
-	if errors.As(err, &imageErr) {
+	if imageErr, ok := errors.AsType[*layout.ImageError](err); ok {
 		slog.Warn("deck image size unreadable", "deck", deckNames[imageErr.DeckID], "err", err)
 		return Plan{}, UnreadableImage(deckNames[imageErr.DeckID])
 	}

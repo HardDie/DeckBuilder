@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-func ptr[T any](v T) *T { return &v }
-
 func TestApply(t *testing.T) {
 	game := Style{CardScale: 2, BackShadow: true}
 	tests := []struct {
@@ -15,9 +13,9 @@ func TestApply(t *testing.T) {
 		want Style
 	}{
 		{"follow_all", Override{}, game},
-		{"scale_only", Override{CardScale: ptr(0.5)}, Style{CardScale: 0.5, BackShadow: true}},
-		{"shadow_only", Override{BackShadow: ptr(false)}, Style{CardScale: 2, BackShadow: false}},
-		{"both", Override{CardScale: ptr(3.0), BackShadow: ptr(false)}, Style{CardScale: 3, BackShadow: false}},
+		{"scale_only", Override{CardScale: new(0.5)}, Style{CardScale: 0.5, BackShadow: true}},
+		{"shadow_only", Override{BackShadow: new(false)}, Style{CardScale: 2, BackShadow: false}},
+		{"both", Override{CardScale: new(3.0), BackShadow: new(false)}, Style{CardScale: 3, BackShadow: false}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -42,17 +40,17 @@ func TestNormalize(t *testing.T) {
 		want *float64
 	}{
 		{"missing", nil, nil},
-		{"valid_kept", ptr(1.25), ptr(1.25)},
-		{"zero_follows", ptr(0.0), nil},
-		{"negative_follows", ptr(-2.0), nil},
-		{"nan_follows", ptr(math.NaN()), nil},
-		{"inf_clamped", ptr(math.Inf(1)), ptr(float64(MaxCardScale))},
-		{"too_small", ptr(0.01), ptr(MinCardScale)},
-		{"too_big", ptr(25.0), ptr(float64(MaxCardScale))},
+		{"valid_kept", new(1.25), new(1.25)},
+		{"zero_follows", new(0.0), nil},
+		{"negative_follows", new(-2.0), nil},
+		{"nan_follows", new(math.NaN()), nil},
+		{"inf_clamped", new(math.Inf(1)), new(float64(MaxCardScale))},
+		{"too_small", new(0.01), new(MinCardScale)},
+		{"too_big", new(25.0), new(float64(MaxCardScale))},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Override{CardScale: tt.in, BackShadow: ptr(true)}.Normalize()
+			got := Override{CardScale: tt.in, BackShadow: new(true)}.Normalize()
 			if !equalPtr(got.CardScale, tt.want) {
 				t.Fatalf("got %v, want %v", got.CardScale, tt.want)
 			}
@@ -68,7 +66,7 @@ func TestValid(t *testing.T) {
 		0.1: true, 1: true, 10: true,
 		0: false, 0.09: false, 10.01: false, -1: false, math.NaN(): false, math.Inf(1): false,
 	} {
-		if got := (Override{CardScale: ptr(v)}).Valid(); got != want {
+		if got := (Override{CardScale: new(v)}).Valid(); got != want {
 			t.Errorf("Valid(%v) = %v, want %v", v, got, want)
 		}
 	}
@@ -78,14 +76,14 @@ func TestValid(t *testing.T) {
 }
 
 func TestEqual(t *testing.T) {
-	a := Override{CardScale: ptr(2.0)}
-	if !a.Equal(Override{CardScale: ptr(2.0)}) {
+	a := Override{CardScale: new(2.0)}
+	if !a.Equal(Override{CardScale: new(2.0)}) {
 		t.Error("same values")
 	}
-	if a.Equal(Override{CardScale: ptr(2.0), BackShadow: ptr(false)}) {
+	if a.Equal(Override{CardScale: new(2.0), BackShadow: new(false)}) {
 		t.Error("a set field differs from a nil one")
 	}
-	if a.Equal(Override{CardScale: ptr(3.0)}) {
+	if a.Equal(Override{CardScale: new(3.0)}) {
 		t.Error("different values")
 	}
 }

@@ -1,15 +1,18 @@
 package servers
 
 import (
+	"context"
 	"fmt"
 	"net"
+	"strconv"
 )
 
 func listenLoopback(host string, startPort, attempts int) (net.Listener, int, error) {
 	var last error
-	for i := 0; i < attempts; i++ {
+	for i := range attempts {
 		port := startPort + i
-		ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, port))
+		var lc net.ListenConfig
+		ln, err := lc.Listen(context.Background(), "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 		if err != nil {
 			last = err
 			continue

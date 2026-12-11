@@ -111,7 +111,7 @@ func TestBuildIsStable(t *testing.T) {
 		return string(body), &doc.Root.ObjectStates[0]
 	}
 	first, bag := build()
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		if got, _ := build(); got != first {
 			t.Fatalf("build %d differs from the first", i+1)
 		}

@@ -2,7 +2,7 @@ package game
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"os"
 	"strings"
 
@@ -42,7 +42,7 @@ func New(cfg config.Config, svc servicesGame.Game) *Game {
 }
 
 // BindWindow stores the Wails context used by native dialogs.
-func BindWindow(g *Game, ctx context.Context) {
+func BindWindow(ctx context.Context, g *Game) {
 	if g == nil {
 		return
 	}
@@ -123,7 +123,7 @@ func (g *Game) Export(gameID string) error {
 		return err
 	}
 	if g.ctx == nil {
-		return fmt.Errorf("window is not ready")
+		return errors.New("window is not ready")
 	}
 
 	path, err := runtime.SaveFileDialog(g.ctx, runtime.SaveDialogOptions{
@@ -155,7 +155,7 @@ func (g *Game) Export(gameID string) error {
 // A cancelled dialog returns "".
 func (g *Game) ChooseImportFile() (string, error) {
 	if g.ctx == nil {
-		return "", fmt.Errorf("window is not ready")
+		return "", errors.New("window is not ready")
 	}
 	return runtime.OpenFileDialog(g.ctx, runtime.OpenDialogOptions{
 		Title: "Import game",

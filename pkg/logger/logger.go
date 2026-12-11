@@ -65,7 +65,9 @@ func SetLevel(l slog.Level) {
 func Init(opts Options) (string, error) {
 	mu.Lock()
 	defer mu.Unlock()
-	closeFile()
+	if err := closeFile(); err != nil {
+		slog.Warn("close log file", "err", err)
+	}
 	level.Set(opts.Level)
 
 	console := opts.Console

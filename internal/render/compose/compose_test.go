@@ -135,7 +135,7 @@ func TestGenerateRejectsOverlap(t *testing.T) {
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
 	w := raidWorld()
-	gate := gateTTS{Speech: fake.Speech{World: w}, release: make(chan struct{})}
+	gate := gateTTS{World: w, release: make(chan struct{})}
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, gate)
 	req := compose.GenerateGameRequest{SortOrder: "name"}
 
@@ -183,7 +183,7 @@ func TestGenerateStop(t *testing.T) {
 	progress.Reset()
 	cfg, dir := newCfg(t)
 	w := raidWorld()
-	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
+	gate := gateCards{World: w, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name"}
 
@@ -239,7 +239,7 @@ func TestGenerateRecoversPanic(t *testing.T) {
 	cfg := config.Get("test")
 	cfg.SetDataPath(dir)
 	w := raidWorld()
-	tts := panicTTS{Speech: fake.Speech{World: w}, armed: &atomic.Bool{}}
+	tts := panicTTS{World: w, armed: &atomic.Bool{}}
 	tts.armed.Store(true)
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, fake.Cards{World: w}, fake.Migrations{World: w}, tts)
 	req := compose.GenerateGameRequest{SortOrder: "name"}
@@ -321,9 +321,9 @@ func raidWorld() *fake.World {
 // Lossless, so it decodes to exactly c.
 func solidWebP(w, h int, c color.RGBA) []byte {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
+	for y := range h {
+		for x := range w {
+			img.SetNRGBA(x, y, color.NRGBA(c))
 		}
 	}
 	data, err := webp.EncodeLossless(img)
@@ -392,7 +392,7 @@ func TestClearResults(t *testing.T) {
 	progress.Reset()
 	cfg, dir := newCfg(t)
 	w := raidWorld()
-	gate := gateCards{Cards: fake.Cards{World: w}, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
+	gate := gateCards{World: w, entered: make(chan struct{}), once: &sync.Once{}, release: make(chan struct{})}
 	gen := compose.New(cfg, fake.Games{World: w}, fake.Collections{World: w}, fake.Decks{World: w}, gate, fake.Migrations{World: w}, fake.Speech{World: w})
 	req := compose.GenerateGameRequest{SortOrder: "name"}
 

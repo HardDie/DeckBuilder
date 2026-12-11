@@ -75,7 +75,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
 		OnStartup: func(ctx context.Context) {
 			app.startup(ctx)
-			game.BindWindow(games, ctx)
+			game.BindWindow(ctx, games)
 		},
 		OnShutdown: app.shutdown,
 		// A file dropped on the import dialog reaches Go as a path (OnFileDrop),
@@ -91,7 +91,7 @@ func main() {
 			UniqueId:               "com.harddie.deckbuilder",
 			OnSecondInstanceLaunch: app.focus,
 		},
-		Bind: []interface{}{
+		Bind: []any{
 			games,
 			collections,
 			decks,

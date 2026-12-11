@@ -159,7 +159,7 @@ func openArchive(path string) (*os.File, int64, error) {
 	if path == "" {
 		return nil, 0, apperr.With(apperr.ErrBadArchive, "choose a game archive (.zip) to import")
 	}
-	f, err := os.Open(path) //nolint:gosec // the user picked this file
+	f, err := os.Open(path)
 	if err != nil {
 		return nil, 0, apperr.With(apperr.ErrBadArchive, "the archive cannot be opened")
 	}

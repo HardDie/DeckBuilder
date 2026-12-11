@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 
 	"github.com/HardDie/fsentry"
@@ -33,13 +32,8 @@ type collectionTest struct {
 }
 
 func newCollectionTest(t testing.TB) *collectionTest {
-	dir, err := os.MkdirTemp("", "collection_test")
-	if err != nil {
-		t.Fatal("error creating temp dir", err)
-	}
-	t.Cleanup(func() {
-		os.RemoveAll(dir)
-	})
+	t.Helper()
+	dir := t.TempDir()
 
 	cfg := config.Get("")
 	cfg.SetDataPath(dir)
@@ -732,6 +726,7 @@ func (tt *collectionTest) fuzzCleanup() {
 	_ = tt.core.Init()
 }
 func (tt *collectionTest) fuzzList(t *testing.T, waitItems int) error {
+	t.Helper()
 	items, err := tt.serviceCollection.List(tt.gameID, "", "")
 	if err != nil {
 		{
@@ -750,6 +745,7 @@ func (tt *collectionTest) fuzzList(t *testing.T, waitItems int) error {
 	return nil
 }
 func (tt *collectionTest) fuzzItem(t *testing.T, collectionID, name, desc string) error {
+	t.Helper()
 	collection, err := tt.serviceCollection.Item(tt.gameID, collectionID)
 	if err != nil {
 		{
@@ -775,6 +771,7 @@ func (tt *collectionTest) fuzzItem(t *testing.T, collectionID, name, desc string
 	return nil
 }
 func (tt *collectionTest) fuzzCreate(t *testing.T, name, desc string) (*entitiesCollection.Collection, error) {
+	t.Helper()
 	collection, err := tt.serviceCollection.Create(tt.gameID, CreateRequest{
 		Name:        name,
 		Description: desc,
@@ -793,6 +790,7 @@ func (tt *collectionTest) fuzzCreate(t *testing.T, name, desc string) (*entities
 	return collection, nil
 }
 func (tt *collectionTest) fuzzUpdate(t *testing.T, collectionID, name, desc string) (*entitiesCollection.Collection, error) {
+	t.Helper()
 	collection, err := tt.serviceCollection.Update(tt.gameID, collectionID, UpdateRequest{
 		Name:        name,
 		Description: desc,
@@ -811,6 +809,7 @@ func (tt *collectionTest) fuzzUpdate(t *testing.T, collectionID, name, desc stri
 	return collection, nil
 }
 func (tt *collectionTest) fuzzDelete(t *testing.T, collectionID string) error {
+	t.Helper()
 	err := tt.serviceCollection.Delete(tt.gameID, collectionID)
 	if err != nil {
 		{

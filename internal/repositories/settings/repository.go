@@ -8,7 +8,6 @@ import (
 
 	"github.com/HardDie/DeckBuilder/internal/config"
 	entitiesSettings "github.com/HardDie/DeckBuilder/internal/entities/settings"
-	"github.com/HardDie/DeckBuilder/internal/utils"
 )
 
 type settings struct {
@@ -27,7 +26,7 @@ func New(cfg *config.Config, db *fsentry.DB) Settings {
 func (r *settings) Get() (*entitiesSettings.Settings, error) {
 	info, err := r.db.GetEntry[model]("settings")
 	if errors.Is(err, fsentry.ErrNotExist) {
-		return utils.Allocate(entitiesSettings.Default()), nil
+		return new(entitiesSettings.Default()), nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read settings: %w", err)

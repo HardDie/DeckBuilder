@@ -2,12 +2,12 @@ package repositories
 
 import (
 	"bytes"
-	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -35,11 +35,11 @@ func TestLinkCache(t *testing.T) {
 	assert.False(t, ok, "expired")
 
 	for i := range linkCacheSize + 1 {
-		c.put(fmt.Sprint(i), []byte{byte(i)})
+		c.put(strconv.Itoa(i), []byte{byte(i)})
 	}
 	_, ok = c.take("0")
 	assert.False(t, ok, "the oldest is dropped when full")
-	got, ok = c.take(fmt.Sprint(linkCacheSize))
+	got, ok = c.take(strconv.Itoa(linkCacheSize))
 	assert.True(t, ok)
 	assert.Equal(t, []byte{byte(linkCacheSize)}, got)
 

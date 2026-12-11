@@ -18,7 +18,7 @@ import (
 // Every connection body is sent to messages.
 func fakeEditor(t *testing.T) (string, <-chan []byte) {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
 
@@ -69,7 +69,7 @@ func TestSendToTTS(t *testing.T) {
 
 func TestSendToTTSNoEditor(t *testing.T) {
 	// Closed port: nothing listens there any more.
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	s := newTestTTS(ln.Addr().String())
 	require.NoError(t, ln.Close())

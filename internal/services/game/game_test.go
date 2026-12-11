@@ -30,11 +30,8 @@ type gameTest struct {
 }
 
 func newGameTest(t testing.TB) *gameTest {
-	dir, err := os.MkdirTemp("", "game_test")
-	assert.NoError(t, err)
-	t.Cleanup(func() {
-		os.RemoveAll(dir)
-	})
+	t.Helper()
+	dir := t.TempDir()
 
 	cfg := config.Get("")
 	cfg.SetDataPath(dir)
@@ -537,6 +534,7 @@ func (tt *gameTest) fuzzCleanup() {
 	_ = tt.core.Init()
 }
 func (tt *gameTest) fuzzList(t *testing.T, waitItems int) error {
+	t.Helper()
 	items, err := tt.serviceGame.List("", "")
 	assert.NoError(t, err)
 	if len(items) != waitItems {
@@ -549,6 +547,7 @@ func (tt *gameTest) fuzzList(t *testing.T, waitItems int) error {
 	return nil
 }
 func (tt *gameTest) fuzzItem(t *testing.T, gameID, name, desc string) error {
+	t.Helper()
 	game, err := tt.serviceGame.Item(gameID)
 	if err != nil {
 		{
@@ -574,6 +573,7 @@ func (tt *gameTest) fuzzItem(t *testing.T, gameID, name, desc string) error {
 	return nil
 }
 func (tt *gameTest) fuzzCreate(t *testing.T, name, desc string) (*entitiesGame.Game, error) {
+	t.Helper()
 	g, err := tt.serviceGame.Create(CreateRequest{
 		Name:        name,
 		Description: desc,
@@ -586,6 +586,7 @@ func (tt *gameTest) fuzzCreate(t *testing.T, name, desc string) (*entitiesGame.G
 	return g, nil
 }
 func (tt *gameTest) fuzzUpdate(t *testing.T, gameID, name, desc string) (*entitiesGame.Game, error) {
+	t.Helper()
 	g, err := tt.serviceGame.Update(gameID, UpdateRequest{
 		Name:        name,
 		Description: desc,
@@ -598,6 +599,7 @@ func (tt *gameTest) fuzzUpdate(t *testing.T, gameID, name, desc string) (*entiti
 	return g, nil
 }
 func (tt *gameTest) fuzzDelete(t *testing.T, gameID string) error {
+	t.Helper()
 	err := tt.serviceGame.Delete(gameID)
 	if err != nil {
 		{

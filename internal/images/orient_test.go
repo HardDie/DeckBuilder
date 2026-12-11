@@ -94,8 +94,8 @@ func TestOrient(t *testing.T) {
 			t.Errorf("orientation %d: size %v, want %v", tt.orientation, got.Rect.Size(), tt.size)
 			continue
 		}
-		for y := 0; y < tt.size.Y; y++ {
-			for x := 0; x < tt.size.X; x++ {
+		for y := range tt.size.Y {
+			for x := range tt.size.X {
 				isRed := got.NRGBAAt(x, y).R == 255
 				if isRed != (image.Pt(x, y) == tt.red) {
 					t.Errorf("orientation %d: pixel (%d,%d) red=%v, want red only at %v", tt.orientation, x, y, isRed, tt.red)

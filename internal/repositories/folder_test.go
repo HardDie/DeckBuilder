@@ -53,10 +53,12 @@ func folderLevels() []folderLevel {
 				ImageExist: apperr.ErrCollectionImageExists, ImageNotExist: apperr.ErrCollectionImageNotFound,
 			},
 			parents: func(t *testing.T, db *fsentry.DB) []string {
+				t.Helper()
 				mkdir(t, db, "g", gamesPath)
 				return []string{"g"}
 			},
 			sibling: func(t *testing.T, db *fsentry.DB) []string {
+				t.Helper()
 				mkdir(t, db, "g2", gamesPath)
 				return []string{"g2"}
 			},
@@ -70,11 +72,13 @@ func folderLevels() []folderLevel {
 				ImageExist: apperr.ErrDeckImageExists, ImageNotExist: apperr.ErrDeckImageNotFound,
 			},
 			parents: func(t *testing.T, db *fsentry.DB) []string {
+				t.Helper()
 				mkdir(t, db, "g", gamesPath)
 				mkdir(t, db, "c", gamesPath, "g")
 				return []string{"g", "c"}
 			},
 			sibling: func(t *testing.T, db *fsentry.DB) []string {
+				t.Helper()
 				mkdir(t, db, "c2", gamesPath, "g")
 				return []string{"g", "c2"}
 			},

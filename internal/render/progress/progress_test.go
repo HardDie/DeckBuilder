@@ -36,7 +36,7 @@ func TestFailKeepsTheError(t *testing.T) {
 	Reset()
 	Begin()
 	Fail(boom)
-	if got := Get(); got.Status != Error || got.Err != boom {
+	if got := Get(); got.Status != Error || !errors.Is(got.Err, boom) {
 		t.Fatalf("after Fail %+v", got)
 	}
 	Reset()

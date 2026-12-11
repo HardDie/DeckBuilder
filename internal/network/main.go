@@ -12,22 +12,22 @@ import (
 type Meta struct {
 	Total      int `json:"total"`
 	CardsTotal int `json:"cardsTotal,omitempty"`
-	//Limit int `json:"limit"`
-	//Page  int `json:"page"`
+	// Limit int `json:"limit"`
+	// Page  int `json:"page"`
 }
 type JSONResponse struct {
 	// Body
-	Data interface{} `json:"data,omitempty"`
+	Data any `json:"data,omitempty"`
 	// Meta
 	Meta *Meta `json:"meta,omitempty"`
 	// Error information
-	Error interface{} `json:"error,omitempty"`
+	Error any `json:"error,omitempty"`
 }
 
-func response(w http.ResponseWriter, httpCode int, data interface{}) error {
+func response(w http.ResponseWriter, httpCode int, data any) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(httpCode)
-	return fs.JsonToWriter(w, data)
+	return fs.JSONToWriter(w, data)
 }
 
 // ResponseError writes e as the JSON envelope. The status comes from the error's kind.

@@ -76,18 +76,18 @@ type Mapping struct {
 func replaceCustomDeck(customDeck map[int]tts_entity.DeckDescription, mm map[string]string) error {
 	for key, val := range customDeck {
 		// Replace back image
-		newUrl, ok := mm[val.BackURL]
+		newURL, ok := mm[val.BackURL]
 		if !ok {
 			return apperr.Withf(apperr.ErrBadMappingFile, "the mapping file has no URL for %q", val.BackURL)
 		}
-		val.BackURL = newUrl
+		val.BackURL = newURL
 
 		// Replace front image
-		newUrl, ok = mm[val.FaceURL]
+		newURL, ok = mm[val.FaceURL]
 		if !ok {
 			return apperr.Withf(apperr.ErrBadMappingFile, "the mapping file has no URL for %q", val.FaceURL)
 		}
-		val.FaceURL = newUrl
+		val.FaceURL = newURL
 
 		customDeck[key] = val
 	}

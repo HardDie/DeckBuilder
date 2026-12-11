@@ -1,6 +1,7 @@
 package card
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -192,7 +193,7 @@ func TestCardUpdateImage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := initCard(t, "card_update_image")
+			e := initCard(t)
 			gameID, collectionID, deckID := e.createParents(t, "game", "collection", "deck")
 			before, err := e.card.Create(gameID, collectionID, deckID, tt.create)
 			require.NoError(t, err)
@@ -223,13 +224,13 @@ func TestCardUpdateImage(t *testing.T) {
 			assert.Equal(t, tt.wantURL, stored.Image)
 			assert.Equal(t, tt.wantHasImage, stored.HasImage)
 			afterImage, _, _ := e.card.GetImage(gameID, collectionID, deckID, before.ID)
-			assert.Equal(t, tt.wantNewImage, string(afterImage) != string(beforeImage), "image changed")
+			assert.Equal(t, tt.wantNewImage, !bytes.Equal(afterImage, beforeImage), "image changed")
 		})
 	}
 }
 
 func TestCardUpdateNotFound(t *testing.T) {
-	e := initCard(t, "card_update_not_found")
+	e := initCard(t)
 	gameID, collectionID, deckID := e.createParents(t, "game", "collection", "deck")
 	_, err := e.card.Update(gameID, collectionID, deckID, 42, UpdateRequest{Name: "Orc", Count: 1})
 	assert.ErrorIs(t, err, apperr.ErrCardNotFound)

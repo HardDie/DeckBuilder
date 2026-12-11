@@ -95,9 +95,9 @@ func cell(t *testing.T, raw []byte) (int, int) {
 func webpBytes(t *testing.T, w, h int, c color.RGBA) []byte {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
+	for y := range h {
+		for x := range w {
+			img.SetNRGBA(x, y, color.NRGBA(c))
 		}
 	}
 	data, err := webp.EncodeLossless(img)

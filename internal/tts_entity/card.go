@@ -21,7 +21,7 @@ type Card struct {
 
 func NewCard(
 	guid, name, description string,
-	pageId, cardIndex int,
+	pageID, cardIndex int,
 	variablesMap map[string]string,
 	deckDesc DeckDescription,
 	cardSize Transform,
@@ -36,10 +36,10 @@ func NewCard(
 		Name:        "Card",
 		Nickname:    name,
 		Description: description,
-		CardID:      pageId*100 + cardIndex,
+		CardID:      pageID*100 + cardIndex,
 		LuaScript:   strings.Join(variables, "\n"),
 		CustomDeck: map[int]DeckDescription{
-			pageId: deckDesc,
+			pageID: deckDesc,
 		},
 		Transform: &Transform{
 			ScaleX: cardSize.ScaleX,

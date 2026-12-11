@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 
 	"github.com/HardDie/fsentry"
@@ -38,13 +37,8 @@ type cardTest struct {
 }
 
 func newCardTest(t testing.TB) *cardTest {
-	dir, err := os.MkdirTemp("", "card_test")
-	if err != nil {
-		t.Fatal("error creating temp dir", err)
-	}
-	t.Cleanup(func() {
-		os.RemoveAll(dir)
-	})
+	t.Helper()
+	dir := t.TempDir()
 
 	cfg := config.Get("")
 	cfg.SetDataPath(dir)
@@ -782,6 +776,7 @@ func (tt *cardTest) fuzzCleanup() {
 	_ = tt.core.Init()
 }
 func (tt *cardTest) fuzzList(t *testing.T, waitItems int) error {
+	t.Helper()
 	items, err := tt.serviceCard.List(tt.gameID, tt.collectionID, tt.deckID, "", "")
 	if err != nil {
 		{
@@ -804,6 +799,7 @@ func (tt *cardTest) fuzzList(t *testing.T, waitItems int) error {
 	return nil
 }
 func (tt *cardTest) fuzzItem(t *testing.T, cardID int64, name, desc string) error {
+	t.Helper()
 	card, err := tt.serviceCard.Item(tt.gameID, tt.collectionID, tt.deckID, cardID)
 	if err != nil {
 		{
@@ -842,6 +838,7 @@ func (tt *cardTest) fuzzItem(t *testing.T, cardID int64, name, desc string) erro
 	return nil
 }
 func (tt *cardTest) fuzzCreate(t *testing.T, name, desc string) (*entitiesCard.Card, error) {
+	t.Helper()
 	card, err := tt.serviceCard.Create(tt.gameID, tt.collectionID, tt.deckID, CreateRequest{
 		Name:        name,
 		Description: desc,
@@ -863,6 +860,7 @@ func (tt *cardTest) fuzzCreate(t *testing.T, name, desc string) (*entitiesCard.C
 	return card, nil
 }
 func (tt *cardTest) fuzzUpdate(t *testing.T, cardID int64, name, desc string) (*entitiesCard.Card, error) {
+	t.Helper()
 	card, err := tt.serviceCard.Update(tt.gameID, tt.collectionID, tt.deckID, cardID, UpdateRequest{
 		Name:        name,
 		Description: desc,
@@ -884,6 +882,7 @@ func (tt *cardTest) fuzzUpdate(t *testing.T, cardID int64, name, desc string) (*
 	return card, nil
 }
 func (tt *cardTest) fuzzDelete(t *testing.T, cardID int64) error {
+	t.Helper()
 	err := tt.serviceCard.Delete(tt.gameID, tt.collectionID, tt.deckID, cardID)
 	if err != nil {
 		{

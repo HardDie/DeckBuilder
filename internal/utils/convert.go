@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-func ObjectJSONObject(in any, out any) error {
+func ObjectJSONObject(in, out any) error {
 	data, err := json.Marshal(in)
 	if err != nil {
 		return fmt.Errorf("convert object: %w", err)

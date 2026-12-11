@@ -13,7 +13,6 @@ import (
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
 	"github.com/HardDie/DeckBuilder/internal/render/generate/catalog"
 	"github.com/HardDie/DeckBuilder/internal/tts_entity"
-	"github.com/HardDie/DeckBuilder/internal/utils"
 )
 
 // Page is one measured sheet. Paths are absolute.
@@ -101,7 +100,7 @@ func Build(
 				deckDescription,
 				transform,
 			)
-			for i := 0; i < card.Count; i++ {
+			for range card.Count {
 				deck.AddCard(cardObject)
 			}
 		}
@@ -144,7 +143,7 @@ func description(info Page) tts_entity.DeckDescription {
 
 func putDeck(bags map[string]*tts_entity.Bag, collection string, deck tts_entity.DeckObject) {
 	if _, ok := bags[collection]; !ok {
-		bags[collection] = utils.Allocate(tts_entity.NewBag(collection))
+		bags[collection] = new(tts_entity.NewBag(collection))
 	}
 	switch {
 	case len(deck.ContainedObjects) == 1:

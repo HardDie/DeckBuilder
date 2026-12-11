@@ -7,6 +7,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -20,11 +21,11 @@ func main() {
 	if goTool == "" {
 		goTool = "go"
 	}
-	cmd := exec.Command(goTool, withoutDebugFlags(os.Args[1:])...)
+	//nolint:gosec // G204: this program exists to run the go tool with these arguments.
+	cmd := exec.CommandContext(context.Background(), goTool, withoutDebugFlags(os.Args[1:])...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	err := cmd.Run()
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 		os.Exit(exit.ExitCode())
 	}
 	if err != nil {

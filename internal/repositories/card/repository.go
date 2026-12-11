@@ -3,7 +3,6 @@ package card
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strconv"
 	"sync"
 	"time"
@@ -270,7 +269,7 @@ func (r *card) imageWrite(gameID, collectionID, deckID string, cardID int64, dat
 	if err != nil {
 		return err
 	}
-	err = r.db.UpdateBinary(fmt.Sprintf("%d", card.ID), data, r.gamesPath, gameID, collectionID, deckID, "cards")
+	err = r.db.UpdateBinary(strconv.FormatInt(card.ID, 10), data, r.gamesPath, gameID, collectionID, deckID, "cards")
 	if errors.Is(err, fsentry.ErrNotExist) {
 		return r.imageCreate(gameID, collectionID, deckID, cardID, data)
 	}
@@ -286,7 +285,7 @@ func (r *card) imageCreate(gameID, collectionID, deckID string, cardID int64, da
 		return err
 	}
 
-	err = r.db.CreateBinary(fmt.Sprintf("%d", card.ID), data, r.gamesPath, gameID, collectionID, deckID, "cards")
+	err = r.db.CreateBinary(strconv.FormatInt(card.ID, 10), data, r.gamesPath, gameID, collectionID, deckID, "cards")
 	if err != nil {
 		return repositories.MapFsentry(err, repositories.FsentrySentinels{
 			Exist: apperr.ErrCardImageExists,
@@ -318,7 +317,7 @@ func (r *card) imageDelete(gameID, collectionID, deckID string, cardID int64) er
 		return err
 	}
 
-	err = r.db.RemoveBinary(fmt.Sprintf("%d", card.ID), r.gamesPath, gameID, collectionID, deckID, "cards")
+	err = r.db.RemoveBinary(strconv.FormatInt(card.ID, 10), r.gamesPath, gameID, collectionID, deckID, "cards")
 	if err != nil {
 		return repositories.MapFsentry(err, repositories.FsentrySentinels{
 			NotExist: apperr.ErrCardImageNotFound,

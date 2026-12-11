@@ -30,28 +30,20 @@ type cardEnv struct {
 	card *card
 }
 
-func initCard(t testing.TB, name string) cardEnv {
-	dir, err := os.MkdirTemp("", name)
-	if err != nil {
-		t.Fatal("error creating temp dir", err)
-	}
-	t.Cleanup(func() {
-		e := os.RemoveAll(dir)
-		if e != nil {
-			t.Fatal("error RemoveAll", e)
-		}
-	})
+func initCard(t testing.TB) cardEnv {
+	t.Helper()
+	dir := t.TempDir()
 
 	cfg := config.Get("")
 	cfg.SetDataPath(dir)
 
 	db := fsentry.New(cfg.Data, fsentry.WithPretty(), fsentry.WithNoLockFile())
-	if err = db.Init(); err != nil {
+	if err := db.Init(); err != nil {
 		t.Fatal("error init db", err)
 	}
 
 	core := repositoriesCore.New(db)
-	err = core.Init()
+	err := core.Init()
 	if err != nil {
 		t.Fatal("error init core", err)
 	}
@@ -118,7 +110,7 @@ func TestCardCreate(t *testing.T) {
 			Count:       3,
 		}
 
-		e := initCard(t, "card_create__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		wait.GameID = gameID
 		wait.CollectionID = collectionID
@@ -137,7 +129,7 @@ func TestCardCreate(t *testing.T) {
 	})
 
 	t.Run("ids_increment_and_reuse_gap", func(t *testing.T) {
-		e := initCard(t, "card_create__ids")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		first, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "one"})
 		assert.NoError(t, err)
@@ -153,7 +145,7 @@ func TestCardCreate(t *testing.T) {
 	})
 
 	t.Run("isolated_by_deck", func(t *testing.T) {
-		e := initCard(t, "card_create__isolated_by_deck")
+		e := initCard(t)
 		gameID, collectionID, deckA := e.createParents(t, "parent_game", "parent_collection", "deck_a")
 		deckB := e.createDeck(t, gameID, collectionID, "deck_b")
 		cardA, err := e.card.create(gameID, collectionID, deckA, CreateRequest{Name: "shared"})
@@ -165,7 +157,7 @@ func TestCardCreate(t *testing.T) {
 	})
 
 	t.Run("empty_variables", func(t *testing.T) {
-		e := initCard(t, "card_create__empty_variables")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		got, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "empty"})
 		assert.NoError(t, err)
@@ -173,7 +165,7 @@ func TestCardCreate(t *testing.T) {
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_create__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		_, err := e.card.create(gameID, collectionID, "missing", CreateRequest{Name: "ok"})
@@ -181,14 +173,14 @@ func TestCardCreate(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_create__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		_, err := e.card.create(gameID, "missing", "ok", CreateRequest{Name: "ok"})
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_create__game_not_exist")
+		e := initCard(t)
 		_, err := e.card.create("missing", "ok", "ok", CreateRequest{Name: "ok"})
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -196,7 +188,7 @@ func TestCardCreate(t *testing.T) {
 
 func TestCardGet(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_get__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		wait, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "success",
 			Description: "descrption",
@@ -213,14 +205,14 @@ func TestCardGet(t *testing.T) {
 	})
 
 	t.Run("not_exist", func(t *testing.T) {
-		e := initCard(t, "card_get__not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		_, err := e.card.get(gameID, collectionID, deckID, 1)
 		assert.ErrorIs(t, err, apperr.ErrCardNotFound)
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_get__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		_, err := e.card.get(gameID, collectionID, "missing", 1)
@@ -228,14 +220,14 @@ func TestCardGet(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_get__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		_, err := e.card.get(gameID, "missing", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_get__game_not_exist")
+		e := initCard(t)
 		_, err := e.card.get("missing", "ok", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -243,7 +235,7 @@ func TestCardGet(t *testing.T) {
 
 func TestCardList(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_list__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		first, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "one", Count: 1})
 		assert.NoError(t, err)
@@ -265,7 +257,7 @@ func TestCardList(t *testing.T) {
 	})
 
 	t.Run("empty", func(t *testing.T) {
-		e := initCard(t, "card_list__empty")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		got, err := e.card.list(gameID, collectionID, deckID)
 		assert.NoError(t, err)
@@ -273,7 +265,7 @@ func TestCardList(t *testing.T) {
 	})
 
 	t.Run("isolated_by_deck", func(t *testing.T) {
-		e := initCard(t, "card_list__isolated_by_deck")
+		e := initCard(t)
 		gameID, collectionID, deckA := e.createParents(t, "parent_game", "parent_collection", "deck_a")
 		deckB := e.createDeck(t, gameID, collectionID, "deck_b")
 		_, err := e.card.create(gameID, collectionID, deckA, CreateRequest{Name: "only_a"})
@@ -284,7 +276,7 @@ func TestCardList(t *testing.T) {
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_list__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		_, err := e.card.list(gameID, collectionID, "missing")
@@ -292,14 +284,14 @@ func TestCardList(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_list__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		_, err := e.card.list(gameID, "missing", "ok")
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_list__game_not_exist")
+		e := initCard(t)
 		_, err := e.card.list("missing", "ok", "ok")
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -307,7 +299,7 @@ func TestCardList(t *testing.T) {
 
 func TestCardUpdate(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_update__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		wait, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "success",
 			Count: 1,
@@ -332,14 +324,14 @@ func TestCardUpdate(t *testing.T) {
 	})
 
 	t.Run("not_exist", func(t *testing.T) {
-		e := initCard(t, "card_update__not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		_, err := e.card.update(gameID, collectionID, deckID, 1, UpdateRequest{Name: "ok"})
 		assert.ErrorIs(t, err, apperr.ErrCardNotFound)
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_update__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		_, err := e.card.update(gameID, collectionID, "missing", 1, UpdateRequest{Name: "ok"})
@@ -347,14 +339,14 @@ func TestCardUpdate(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_update__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		_, err := e.card.update(gameID, "missing", "ok", 1, UpdateRequest{Name: "ok"})
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_update__game_not_exist")
+		e := initCard(t)
 		_, err := e.card.update("missing", "ok", "ok", 1, UpdateRequest{Name: "ok"})
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -362,7 +354,7 @@ func TestCardUpdate(t *testing.T) {
 
 func TestCardDelete(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_delete__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "success"})
 		assert.NoError(t, err)
@@ -373,14 +365,14 @@ func TestCardDelete(t *testing.T) {
 	})
 
 	t.Run("not_exist", func(t *testing.T) {
-		e := initCard(t, "card_delete__not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		err := e.card.delete(gameID, collectionID, deckID, 1)
 		assert.ErrorIs(t, err, apperr.ErrCardNotFound)
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_delete__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		err := e.card.delete(gameID, collectionID, "missing", 1)
@@ -388,14 +380,14 @@ func TestCardDelete(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_delete__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		err := e.card.delete(gameID, "missing", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_delete__game_not_exist")
+		e := initCard(t)
 		err := e.card.delete("missing", "ok", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -403,7 +395,7 @@ func TestCardDelete(t *testing.T) {
 
 func TestCardImageCreate(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_image_create__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "success"})
 		assert.NoError(t, err)
@@ -412,7 +404,7 @@ func TestCardImageCreate(t *testing.T) {
 	})
 
 	t.Run("image_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_create__image_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "image_exist"})
 		assert.NoError(t, err)
@@ -423,14 +415,14 @@ func TestCardImageCreate(t *testing.T) {
 	})
 
 	t.Run("card_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_create__card_not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		err := e.card.imageCreate(gameID, collectionID, deckID, 1, img)
 		assert.ErrorIs(t, err, apperr.ErrCardNotFound)
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_create__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		err := e.card.imageCreate(gameID, collectionID, "missing", 1, img)
@@ -438,14 +430,14 @@ func TestCardImageCreate(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_create__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		err := e.card.imageCreate(gameID, "missing", "ok", 1, img)
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_create__game_not_exist")
+		e := initCard(t)
 		err := e.card.imageCreate("missing", "ok", "ok", 1, img)
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -453,7 +445,7 @@ func TestCardImageCreate(t *testing.T) {
 
 func TestCardImageGet(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_image_get__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "success"})
 		assert.NoError(t, err)
@@ -465,7 +457,7 @@ func TestCardImageGet(t *testing.T) {
 	})
 
 	t.Run("image_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_get__image_not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "image_not_exist"})
 		assert.NoError(t, err)
@@ -474,14 +466,14 @@ func TestCardImageGet(t *testing.T) {
 	})
 
 	t.Run("card_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_get__card_not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		_, err := e.card.imageGet(gameID, collectionID, deckID, 1)
 		assert.ErrorIs(t, err, apperr.ErrCardNotFound)
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_get__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		_, err := e.card.imageGet(gameID, collectionID, "missing", 1)
@@ -489,14 +481,14 @@ func TestCardImageGet(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_get__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		_, err := e.card.imageGet(gameID, "missing", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_get__game_not_exist")
+		e := initCard(t)
 		_, err := e.card.imageGet("missing", "ok", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
@@ -504,7 +496,7 @@ func TestCardImageGet(t *testing.T) {
 
 func TestCardImageDelete(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
-		e := initCard(t, "card_image_delete__success")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "success"})
 		assert.NoError(t, err)
@@ -517,7 +509,7 @@ func TestCardImageDelete(t *testing.T) {
 	})
 
 	t.Run("image_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_delete__image_not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "image_not_exist"})
 		assert.NoError(t, err)
@@ -526,14 +518,14 @@ func TestCardImageDelete(t *testing.T) {
 	})
 
 	t.Run("card_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_delete__card_not_exist")
+		e := initCard(t)
 		gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 		err := e.card.imageDelete(gameID, collectionID, deckID, 1)
 		assert.ErrorIs(t, err, apperr.ErrCardNotFound)
 	})
 
 	t.Run("deck_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_delete__deck_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		collectionID := e.createCollection(t, gameID, "parent_collection")
 		err := e.card.imageDelete(gameID, collectionID, "missing", 1)
@@ -541,21 +533,21 @@ func TestCardImageDelete(t *testing.T) {
 	})
 
 	t.Run("collection_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_delete__collection_not_exist")
+		e := initCard(t)
 		gameID := e.createGame(t, "parent_game")
 		err := e.card.imageDelete(gameID, "missing", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrCollectionNotFound)
 	})
 
 	t.Run("game_not_exist", func(t *testing.T) {
-		e := initCard(t, "card_image_delete__game_not_exist")
+		e := initCard(t)
 		err := e.card.imageDelete("missing", "ok", "ok", 1)
 		assert.ErrorIs(t, err, apperr.ErrGameNotFound)
 	})
 }
 
 func TestCardLegacyTimestamps(t *testing.T) {
-	e := initCard(t, "card_legacy_timestamps")
+	e := initCard(t)
 	gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 	created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "legacy"})
 	assert.NoError(t, err)
@@ -603,17 +595,15 @@ func TestCardLegacyTimestamps(t *testing.T) {
 func TestCardConcurrentCreate(t *testing.T) {
 	const workers = 20
 
-	e := initCard(t, "card_concurrent_create")
+	e := initCard(t)
 	gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 
 	var wg sync.WaitGroup
 	errs := make([]error, workers)
 	for i := range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			_, errs[i] = e.card.Create(gameID, collectionID, deckID, CreateRequest{Name: "card"})
-		}()
+		})
 	}
 	wg.Wait()
 	for _, err := range errs {
@@ -643,7 +633,7 @@ func TestCardCountReadsAtLeastOne(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := initCard(t, "card_count_"+tt.name)
+			e := initCard(t)
 			gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 			// The private create stores the count as given, like old or imported data.
 			created, err := e.card.create(gameID, collectionID, deckID, CreateRequest{Name: "card", Count: tt.stored})
@@ -658,7 +648,7 @@ func TestCardCountReadsAtLeastOne(t *testing.T) {
 }
 
 func TestCardHasImage(t *testing.T) {
-	e := initCard(t, "card_has_image")
+	e := initCard(t)
 	gameID, collectionID, deckID := e.createParents(t, "parent_game", "parent_collection", "parent_deck")
 	var buf bytes.Buffer
 	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 2, 2))))

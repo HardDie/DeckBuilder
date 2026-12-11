@@ -102,8 +102,7 @@ func TestMapFsentry(t *testing.T) {
 				return
 			}
 			assert.ErrorIs(t, got, tt.want)
-			var known *apperr.Error
-			if !errors.As(tt.want, &known) {
+			if _, ok := errors.AsType[*apperr.Error](tt.want); !ok {
 				assert.Equal(t, apperr.Unexpected, apperr.Message(got), "unexpected errors show the generic message")
 			}
 		})

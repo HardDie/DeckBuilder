@@ -53,8 +53,8 @@ func newEnv(t *testing.T) env {
 
 func picture(c color.NRGBA) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, 24, 16))
-	for y := 0; y < 16; y++ {
-		for x := 0; x < 24; x++ {
+	for y := range 16 {
+		for x := range 24 {
 			img.SetNRGBA(x, y, color.NRGBA{c.R, c.G, uint8(x * 10), 255})
 		}
 	}

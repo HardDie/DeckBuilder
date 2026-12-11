@@ -140,7 +140,7 @@ func pageHash(faces [][]byte, back []byte, cellW, cellH, cols, rows int, shadow 
 	h := xxhash.New()
 	var buf [8]byte
 	num := func(v int) {
-		binary.LittleEndian.PutUint64(buf[:], uint64(v))
+		binary.LittleEndian.PutUint64(buf[:], uint64(v)) //nolint:gosec // G115: hashed as bits; a sign change is fine.
 		_, _ = h.Write(buf[:])
 	}
 	blob := func(b []byte) {

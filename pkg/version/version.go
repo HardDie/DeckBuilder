@@ -2,6 +2,8 @@ package version
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -39,13 +41,13 @@ func Describe(dir string) (string, error) {
 		return "", fmt.Errorf("version: %w", err)
 	}
 	if hash == "" {
-		return "", fmt.Errorf("version: empty commit")
+		return "", errors.New("version: empty commit")
 	}
 	return hash, nil
 }
 
 func gitOutput(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
+	cmd := exec.CommandContext(context.Background(), "git", args...) //nolint:gosec // G204: args come from this package.
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	var stderr bytes.Buffer

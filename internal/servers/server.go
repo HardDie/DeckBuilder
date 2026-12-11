@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"time"
 
 	"github.com/gorilla/mux"
 
@@ -96,8 +97,12 @@ func (s *Server) Listen() (net.Listener, int, error) {
 	return ln, port, nil
 }
 
+// readHeaderTimeout stops a client that never finishes its request headers.
+const readHeaderTimeout = 10 * time.Second
+
 func (s *Server) Serve(ln net.Listener) error {
-	return http.Serve(ln, s.router)
+	srv := &http.Server{Handler: s.router, ReadHeaderTimeout: readHeaderTimeout}
+	return srv.Serve(ln)
 }
 
 func corsSetupHeaders(w http.ResponseWriter) {
@@ -123,6 +128,7 @@ func writeImage(w http.ResponseWriter, img []byte, imgType string, err error) {
 		return
 	}
 	w.Header().Set("Content-Type", "image/"+imgType)
+	//nolint:gosec // G705: stored image bytes, served as image/*, never as HTML.
 	if _, err := w.Write(img); err != nil {
 		slog.Warn("write image response", "err", err)
 	}
@@ -153,12 +159,14 @@ func (h *handlers) cardHandler(w http.ResponseWriter, r *http.Request) {
 	writeImage(w, img, imgType, err)
 }
 
-func (h *handlers) ttsHandler(w http.ResponseWriter, r *http.Request) {
+func (h *handlers) ttsHandler(w http.ResponseWriter, _ *http.Request) {
 	resp, err := h.tts.DataForTTS()
 	if err != nil {
 		network.ResponseError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Write(resp)
+	if _, err := w.Write(resp); err != nil {
+		slog.Warn("write tts response", "err", err)
+	}
 }

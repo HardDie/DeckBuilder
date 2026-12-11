@@ -1,6 +1,7 @@
 package tts
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -42,12 +43,13 @@ func (s *tts) SetHTTPPort(port int) {
 
 func (s *tts) SendToTTS(data any) {
 	// Try to open TCP socket
-	conn, err := net.Dial("tcp", s.editorAddr)
+	var dialer net.Dialer
+	conn, err := dialer.DialContext(context.Background(), "tcp", s.editorAddr)
 	if err != nil {
 		slog.Info("Tabletop Simulator is not reachable", "addr", s.editorAddr, "err", err)
 		return
 	}
-	defer func() { conn.Close() }()
+	defer func() { _ = conn.Close() }()
 
 	dataForTTS, err := json.Marshal(data)
 	if err != nil {
@@ -78,11 +80,8 @@ WebRequest.get("http://%s:%d/api/tts/data", function(request)
 end)`, config.HTTPHost, httpPort),
 	}
 
-	jsonData, err := json.Marshal(msg)
-	if err != nil {
-		slog.Warn("encode message for Tabletop Simulator", "err", err)
-		return
-	}
+	// The message holds only a number and strings, so Marshal cannot fail.
+	jsonData, _ := json.Marshal(msg)
 
 	_, err = conn.Write(jsonData)
 	if err != nil {

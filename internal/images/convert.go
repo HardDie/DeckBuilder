@@ -135,7 +135,7 @@ func psnr(a, b *image.NRGBA) float64 {
 	var sum float64
 	for i := 0; i+3 < len(a.Pix); i += 4 {
 		aa, ba := float64(a.Pix[i+3]), float64(b.Pix[i+3])
-		for c := 0; c < 3; c++ {
+		for c := range 3 {
 			d := float64(a.Pix[i+c])*aa/255 - float64(b.Pix[i+c])*ba/255
 			sum += d * d
 		}

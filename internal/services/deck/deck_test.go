@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 
 	"github.com/HardDie/fsentry"
@@ -36,13 +35,8 @@ type deckTest struct {
 }
 
 func newDeckTest(t testing.TB) *deckTest {
-	dir, err := os.MkdirTemp("", "deck_test")
-	if err != nil {
-		t.Fatal("error creating temp dir", err)
-	}
-	t.Cleanup(func() {
-		os.RemoveAll(dir)
-	})
+	t.Helper()
+	dir := t.TempDir()
 
 	cfg := config.Get("")
 	cfg.SetDataPath(dir)
@@ -740,6 +734,7 @@ func (tt *deckTest) fuzzCleanup() {
 	_ = tt.core.Init()
 }
 func (tt *deckTest) fuzzList(t *testing.T, waitItems int) error {
+	t.Helper()
 	items, err := tt.serviceDeck.List(tt.gameID, tt.collectionID, "", "")
 	if err != nil {
 		{
@@ -758,6 +753,7 @@ func (tt *deckTest) fuzzList(t *testing.T, waitItems int) error {
 	return nil
 }
 func (tt *deckTest) fuzzItem(t *testing.T, deckID, deckName string) error {
+	t.Helper()
 	deck, err := tt.serviceDeck.Item(tt.gameID, tt.collectionID, deckID)
 	if err != nil {
 		{
@@ -776,6 +772,7 @@ func (tt *deckTest) fuzzItem(t *testing.T, deckID, deckName string) error {
 	return nil
 }
 func (tt *deckTest) fuzzCreate(t *testing.T, deckName string) (*entitiesDeck.Deck, error) {
+	t.Helper()
 	deck, err := tt.serviceDeck.Create(tt.gameID, tt.collectionID, CreateRequest{
 		Name: deckName,
 	})
@@ -793,6 +790,7 @@ func (tt *deckTest) fuzzCreate(t *testing.T, deckName string) (*entitiesDeck.Dec
 	return deck, nil
 }
 func (tt *deckTest) fuzzUpdate(t *testing.T, deckID, deckName string) (*entitiesDeck.Deck, error) {
+	t.Helper()
 	deck, err := tt.serviceDeck.Update(tt.gameID, tt.collectionID, deckID, UpdateRequest{
 		Name: deckName,
 	})
@@ -810,6 +808,7 @@ func (tt *deckTest) fuzzUpdate(t *testing.T, deckID, deckName string) (*entities
 	return deck, nil
 }
 func (tt *deckTest) fuzzDelete(t *testing.T, deckID string) error {
+	t.Helper()
 	err := tt.serviceDeck.Delete(tt.gameID, tt.collectionID, deckID)
 	if err != nil {
 		{

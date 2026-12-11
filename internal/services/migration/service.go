@@ -40,11 +40,11 @@ type migration struct {
 	stop atomic.Bool
 }
 
-func New(cfg *config.Config, games repositoriesGame.Game, images gameimages.GameImages) Migration {
+func New(cfg *config.Config, games repositoriesGame.Game, gameImages gameimages.GameImages) Migration {
 	return &migration{
 		cfg:       cfg,
 		games:     games,
-		images:    images,
+		images:    gameImages,
 		freeSpace: fs.FreeSpace,
 		status:    progress.New(Status{State: StateIdle}),
 	}

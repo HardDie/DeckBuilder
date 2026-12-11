@@ -54,8 +54,7 @@ const Unexpected = "Something went wrong. Details are in the log."
 // Message returns the text to show the user: the message of the first
 // apperr error in err's chain, or Unexpected when there is none.
 func Message(err error) string {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.msg
 	}
 	return Unexpected

@@ -24,6 +24,7 @@ func NameToID(in string) string {
 	return res
 }
 
+//go:fix inline
 func Allocate[T any](val T) *T {
-	return &val
+	return new(val)
 }

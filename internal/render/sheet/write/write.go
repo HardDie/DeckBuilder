@@ -76,7 +76,7 @@ func Decode(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool) (*Cel
 			img, err := webp.DecodeScaled(raw, cellW, cellH)
 			decodeSum.Add(int64(time.Since(start)))
 			if err != nil {
-				return fmt.Errorf("%w: face %d: %v", ErrUndecodable, i+1, err)
+				return fmt.Errorf("%w: face %d: %w", ErrUndecodable, i+1, err)
 			}
 			cells.faces[i] = img
 			return nil
@@ -88,7 +88,7 @@ func Decode(faces [][]byte, rawBack []byte, cellW, cellH int, shadow bool) (*Cel
 		decoded := time.Now()
 		decodeSum.Add(int64(decoded.Sub(start)))
 		if err != nil {
-			return fmt.Errorf("%w: back: %v", ErrUndecodable, err)
+			return fmt.Errorf("%w: back: %w", ErrUndecodable, err)
 		}
 		cells.back = toRGBA(fit.Resize(back.Shade(img, shadow), cellW, cellH))
 		resizeSum.Add(int64(time.Since(decoded)))
@@ -144,7 +144,7 @@ func run(jobs []func() error) error {
 	var wg sync.WaitGroup
 	workers := min(runtime.GOMAXPROCS(0), len(jobs))
 	wg.Add(workers)
-	for w := 0; w < workers; w++ {
+	for range workers {
 		go func() {
 			defer wg.Done()
 			for i := range next {

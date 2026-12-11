@@ -25,8 +25,8 @@ const (
 // and the next sixth is half transparent.
 func pattern(transparentLeft bool) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, srcW, srcH))
-	for y := 0; y < srcH; y++ {
-		for x := 0; x < srcW; x++ {
+	for y := range srcH {
+		for x := range srcW {
 			c := color.NRGBA{uint8(x * 255 / srcW), uint8(y * 255 / srcH), uint8((x ^ y) & 255), 255}
 			if transparentLeft && x < srcW/3 {
 				c = color.NRGBA{}
@@ -57,7 +57,7 @@ func psnr(a, b *image.NRGBA) float64 {
 	var sum float64
 	for i := 0; i < len(a.Pix); i += 4 {
 		aa, ba := float64(a.Pix[i+3]), float64(b.Pix[i+3])
-		for c := 0; c < 3; c++ {
+		for c := range 3 {
 			d := float64(a.Pix[i+c])*aa/255 - float64(b.Pix[i+c])*ba/255
 			sum += d * d
 		}
@@ -114,7 +114,7 @@ func TestResizeMatchesImaging(t *testing.T) {
 // must not get a dark fringe.
 func TestResizeTransparentEdgesStayClean(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, srcW, srcH))
-	for y := 0; y < srcH; y++ {
+	for y := range srcH {
 		for x := srcW / 2; x < srcW; x++ {
 			img.SetNRGBA(x, y, color.NRGBA{255, 255, 255, 255})
 		}

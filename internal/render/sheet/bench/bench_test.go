@@ -79,12 +79,12 @@ func load(b *testing.B) input {
 			dec[i] = img
 		}
 		loaded.rawBack = store(read("back.png"))
-		back, err := webp.Decode(loaded.rawBack)
+		backImg, err := webp.Decode(loaded.rawBack)
 		if err != nil {
 			b.Fatal(err)
 		}
-		loaded.back = back
-		for i := 0; i < faceCount; i++ {
+		loaded.back = backImg
+		for i := range faceCount {
 			loaded.faces = append(loaded.faces, dec[i%len(dec)])
 			loaded.rawFaces = append(loaded.rawFaces, raw[i%len(raw)])
 			loaded.pngFaces = append(loaded.pngFaces, pngs[i%len(pngs)])
@@ -99,7 +99,7 @@ func parallel(n int, fn func(i int)) {
 	var wg sync.WaitGroup
 	workers := min(runtime.GOMAXPROCS(0), n)
 	wg.Add(workers)
-	for w := 0; w < workers; w++ {
+	for range workers {
 		go func() {
 			defer wg.Done()
 			for i := range next {
@@ -107,7 +107,7 @@ func parallel(n int, fn func(i int)) {
 			}
 		}()
 	}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		next <- i
 	}
 	close(next)
@@ -116,6 +116,7 @@ func parallel(n int, fn func(i int)) {
 
 // resized returns the faces and the shaded back at the cell size.
 func resized(b *testing.B) ([]image.Image, image.Image) {
+	b.Helper()
 	in := load(b)
 	faces := make([]image.Image, len(in.faces))
 	for i, face := range in.faces {
@@ -126,6 +127,7 @@ func resized(b *testing.B) ([]image.Image, image.Image) {
 
 // sheet returns the painted 10000×5131 page, ready to encode.
 func sheet(b *testing.B) *image.RGBA {
+	b.Helper()
 	faces, shaded := resized(b)
 	page, _, _ := paint.Canvas(cellW, cellH, faces, shaded)
 	return page
@@ -137,7 +139,7 @@ func BenchmarkAppWriteDraw(b *testing.B) {
 	in := load(b)
 	path := filepath.Join(b.TempDir(), "sheet.jpg")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		if _, err := write.Draw(in.rawFaces, in.rawBack, cellW, cellH, true, path); err != nil {
 			b.Fatal(err)
 		}
@@ -149,8 +151,8 @@ func BenchmarkAppWriteDrawThreeSeq(b *testing.B) {
 	in := load(b)
 	path := filepath.Join(b.TempDir(), "sheet.jpg")
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		for p := 0; p < 3; p++ {
+	for range b.N {
+		for range 3 {
 			if _, err := write.Draw(in.rawFaces, in.rawBack, cellW, cellH, true, path); err != nil {
 				b.Fatal(err)
 			}
@@ -163,7 +165,7 @@ func BenchmarkAppWriteDrawThreeSeq(b *testing.B) {
 func BenchmarkStageDecode(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		for _, raw := range in.rawFaces {
 			if _, err := webp.Decode(raw); err != nil {
 				b.Fatal(err)
@@ -179,7 +181,7 @@ func BenchmarkStageDecode(b *testing.B) {
 func BenchmarkStageUploadConvert(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		for _, raw := range in.pngFaces {
 			if _, err := images.ToWebP(raw); err != nil {
 				b.Fatal(err)
@@ -191,7 +193,7 @@ func BenchmarkStageUploadConvert(b *testing.B) {
 func BenchmarkStageFormatHeader(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		for _, raw := range in.rawFaces {
 			if _, err := images.ImageType(raw); err != nil {
 				b.Fatal(err)
@@ -205,7 +207,7 @@ func BenchmarkStageFormatHeader(b *testing.B) {
 func BenchmarkStageResize(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		for _, face := range in.faces {
 			fit.Resize(face, cellW, cellH)
 		}
@@ -216,7 +218,7 @@ func BenchmarkStageResize(b *testing.B) {
 func BenchmarkStageShadeBack(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		fit.Resize(back.Shade(in.back, true), cellW, cellH)
 	}
 }
@@ -224,7 +226,7 @@ func BenchmarkStageShadeBack(b *testing.B) {
 func BenchmarkStagePaint(b *testing.B) {
 	faces, shaded := resized(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		paint.Canvas(cellW, cellH, faces, shaded)
 	}
 }
@@ -237,7 +239,7 @@ func BenchmarkStageFileWrite(b *testing.B) {
 	path := filepath.Join(b.TempDir(), "sheet.jpg")
 	b.SetBytes(int64(len(body)))
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		if err := fs.CreateAndProcess(path, body, fs.BinToWriter); err != nil {
 			b.Fatal(err)
 		}
@@ -249,7 +251,7 @@ func BenchmarkStageFileWrite(b *testing.B) {
 func BenchmarkEncodeImageJPEG(b *testing.B) {
 	img := sheet(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		var buf bytes.Buffer
 		if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 80}); err != nil {
 			b.Fatal(err)
@@ -260,7 +262,7 @@ func BenchmarkEncodeImageJPEG(b *testing.B) {
 func BenchmarkEncodeLibjpeg(b *testing.B) {
 	img := sheet(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		if _, err := libjpeg.Encode(img); err != nil {
 			b.Fatal(err)
 		}
@@ -272,7 +274,7 @@ func BenchmarkEncodeLibjpeg(b *testing.B) {
 func BenchmarkParDecode(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		parallel(len(in.rawFaces), func(j int) {
 			if _, err := webp.Decode(in.rawFaces[j]); err != nil {
 				b.Error(err)
@@ -284,7 +286,7 @@ func BenchmarkParDecode(b *testing.B) {
 func BenchmarkParResize(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		parallel(len(in.faces), func(j int) {
 			fit.Resize(in.faces[j], cellW, cellH)
 		})
@@ -294,7 +296,7 @@ func BenchmarkParResize(b *testing.B) {
 func BenchmarkParDecodeResize(b *testing.B) {
 	in := load(b)
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for range b.N {
 		parallel(len(in.rawFaces), func(j int) {
 			img, err := webp.Decode(in.rawFaces[j])
 			if err != nil {

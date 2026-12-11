@@ -90,7 +90,7 @@ func TestRoutes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		rec := httptest.NewRecorder()
-		route.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		route.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, http.NoBody))
 		if rec.Code != tc.status {
 			t.Fatalf("%s status %d, want %d, body %s", tc.path, rec.Code, tc.status, rec.Body.String())
 		}
@@ -113,7 +113,7 @@ func TestRoutes(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	route.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/tts/data", nil))
+	route.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/tts/data", http.NoBody))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("second tts status %d", rec.Code)
 	}
@@ -122,7 +122,7 @@ func TestRoutes(t *testing.T) {
 func TestTTSEmpty(t *testing.T) {
 	route := New(&gameStub{}, &collectionStub{}, &deckStub{}, &cardStub{}, &ttsStub{err: errors.New("there is nothing to serve")}).Handler()
 	rec := httptest.NewRecorder()
-	route.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/tts/data", nil))
+	route.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/tts/data", http.NoBody))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status %d", rec.Code)
 	}

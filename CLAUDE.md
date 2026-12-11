@@ -61,7 +61,7 @@ Keep this file updated when routes, disk layout, generate rules, or layers chang
 ## Commands
 
 Tools and tasks live in `mise.toml` ([mise](https://mise.jdx.dev/), [ADR 033](docs/architecture/033-mise-for-tools-and-tasks.md)).
-1. `mise install` gets Go, Node, yarn, the Wails CLI, golangci-lint, and gosec.
+1. `mise install` gets Go, Node, yarn, the Wails CLI, and golangci-lint.
 2. Every task runs in bash; on Windows, from the MSYS2 MINGW64 shell.
 3. There is no Makefile.
 
@@ -82,7 +82,7 @@ mise run test-integration  # go test -tags=integration ./internal/...
 mise run test-all          # what CI runs (.github/workflows/test.yml)
 mise run vet
 mise run fmt               # gofmt check; fails and lists files that need formatting
-mise run lint              # gosec + golangci-lint (.golangci.yaml)
+mise run lint              # golangci-lint (.golangci.yaml), gosec included
 mise run generate          # regenerate frontend/wailsjs after changing bindings/ signatures
 mise run update            # latest Go modules, matching Wails CLI, latest npm packages; then lint + build
 mise run measure ~/DeckBuilderData/games/<id>   # time render, export, import on a temp copy
@@ -117,6 +117,15 @@ The libjpeg link stays static without a wrapper.
 
 Sheet benchmarks (full 10×7 page) live in `internal/render/sheet/bench`.
 Run them with the same env plus `-run '^$' -bench . -benchtime 5x`.
+
+Go lint (`.golangci.yaml`, golangci-lint v2):
+1. Strict: `mise run lint` fails on any finding.
+2. gosec runs inside it; there is no separate gosec run.
+3. A `//nolint` names the linter and gives a reason (`nolintlint`).
+4. Off on purpose, with the reason in the config:
+   1. gocritic `hugeParam`, `rangeValCopy`, `unnamedResult`.
+   2. gosec G301, G302, G304, G306: file modes and paths the user owns.
+5. Test helpers call `t.Helper()` and use `t.TempDir()`.
 
 Tests:
 1. Unit tests sit next to the package.

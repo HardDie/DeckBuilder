@@ -1,8 +1,9 @@
 package game
 
 import (
-	"github.com/HardDie/DeckBuilder/internal/entities/style"
 	"io"
+
+	"github.com/HardDie/DeckBuilder/internal/entities/style"
 
 	entitiesGame "github.com/HardDie/DeckBuilder/internal/entities/game"
 )

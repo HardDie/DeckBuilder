@@ -66,7 +66,7 @@ func exifOrientation(app1 []byte) int {
 		return 0
 	}
 	count := int(order.Uint16(tiff[ifd:]))
-	for n := 0; n < count; n++ {
+	for n := range count {
 		e := ifd + 2 + n*12
 		if e+12 > len(tiff) {
 			return 0
@@ -100,8 +100,8 @@ func orient(img *image.NRGBA, orientation int) *image.NRGBA {
 		dw, dh = h, w
 	}
 	dst := image.NewNRGBA(image.Rect(0, 0, dw, dh))
-	for y := 0; y < dh; y++ {
-		for x := 0; x < dw; x++ {
+	for y := range dh {
+		for x := range dw {
 			var sx, sy int
 			switch orientation {
 			case 2: // mirrored left to right

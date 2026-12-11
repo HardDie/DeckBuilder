@@ -12,7 +12,6 @@ node = "22"
 # The Wails CLI matches github.com/wailsapp/wails/v2 in go.mod; `mise run update` keeps it in step.
 "go:github.com/wailsapp/wails/v2/cmd/wails" = { version = "2.17.2", install_env = { CGO_ENABLED = "0" } }
 golangci-lint = "2.15.0"
-"go:github.com/securego/gosec/v2/cmd/gosec" = { version = "2.30.0", install_env = { CGO_ENABLED = "0" } }
 
 # The static C libraries (third_party/, ADR 028) and the cgo flags that link them.
 # Set in every task and in a shell with `mise activate`, so a plain `go test` links them.
@@ -140,13 +139,10 @@ fi
 '''
 
 [tasks.lint]
-description = "gosec and golangci-lint (.golangci.yaml)"
+description = "golangci-lint (.golangci.yaml), gosec included; fails on any finding"
 depends = ["deps"]
 shell = "bash -eu -o pipefail -c"
-run = '''
-gosec -fmt=sonarqube ./... || echo "gosec found issues"
-golangci-lint run
-'''
+run = "golangci-lint run"
 
 [tasks.tidy]
 description = "go mod download and tidy"

@@ -33,7 +33,7 @@ func main() {
 		for _, item := range col.ContainedObjects {
 			switch item.GetName() {
 			case "Deck":
-				deck := item.(tts_entity.DeckObject)
+				deck := mustAs[tts_entity.DeckObject](item)
 				if fillDebug {
 					fmt.Println(" -> deck:", deck.Nickname)
 				}
@@ -48,13 +48,13 @@ func main() {
 						uniqFill[label] = 1
 						cards[label] = card
 					} else {
-						uniqFill[label] += 1
+						uniqFill[label]++
 						label += "." + strconv.Itoa(index)
 						cards[label] = card
 					}
 				}
 			case "Card":
-				card := item.(tts_entity.Card)
+				card := mustAs[tts_entity.Card](item)
 				if fillDebug {
 					fmt.Println(" -> -> card:", card.Nickname)
 				}
@@ -64,7 +64,7 @@ func main() {
 					uniqFill[label] = 1
 					cards[label] = card
 				} else {
-					uniqFill[label] += 1
+					uniqFill[label]++
 					label += "." + strconv.Itoa(index)
 					cards[label] = card
 				}
@@ -81,17 +81,17 @@ func main() {
 		log.Fatal("error marshal:", err)
 	}
 
-	file, err := os.Create("join.json")
+	err = os.WriteFile("join.json", data, 0o644)
 	if err != nil {
-		log.Fatal("error create result file:", err)
+		log.Fatal("error write result file:", err)
 	}
-	defer file.Close()
-	_, err = file.Write(data)
-	if err != nil {
-		log.Fatal("error write result data:", err)
+}
+
+// mustAs asserts the object's type; a TTS object of another type ends the tool.
+func mustAs[T any](v any) T {
+	res, ok := v.(T)
+	if !ok {
+		log.Fatalf("unexpected object type %T", v)
 	}
-	err = file.Sync()
-	if err != nil {
-		log.Fatal("error sync:", err)
-	}
+	return res
 }

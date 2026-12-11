@@ -7,7 +7,7 @@ import (
 
 func TestListenLoopback(t *testing.T) {
 	t.Run("skips_busy_port", func(t *testing.T) {
-		busy, err := net.Listen("tcp", "127.0.0.1:0")
+		busy, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -28,7 +28,7 @@ func TestListenLoopback(t *testing.T) {
 	})
 
 	t.Run("fails_after_attempts", func(t *testing.T) {
-		busy, err := net.Listen("tcp", "127.0.0.1:0")
+		busy, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
 		}

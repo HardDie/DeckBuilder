@@ -1,58 +1,159 @@
 version: "2"
+
+run:
+  # Lint the integration tests too.
+  build-tags:
+    - integration
+
 linters:
+  # errcheck, govet, ineffassign, staticcheck, unused, plus the list below.
+  default: standard
   enable:
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - durationcheck
+    - errchkjson
+    - errname
+    - errorlint
+    - exptostd
+    - fatcontext
+    - forcetypeassert
+    - gocheckcompilerdirectives
     - gocritic
+    - gosec
+    - intrange
+    - makezero
+    - mirror
     - misspell
-    - mnd
+    - modernize
+    - nilerr
+    - nilnesserr
+    - noctx
+    - nolintlint
+    - nosprintfhostport
+    - perfsprint
     - prealloc
+    - predeclared
+    - reassign
+    - revive
+    - sloglint
+    - thelper
+    - unconvert
     - unparam
+    - usestdlibvars
+    - usetesting
+    - wastedassign
   settings:
+    errcheck:
+      check-type-assertions: true
+    errchkjson:
+      # Marshal of a string or a number cannot fail: its error may be dropped.
+      check-error-free-encoding: true
+    govet:
+      enable-all: true
+      disable:
+        # Field order is for reading, not for saving bytes.
+        - fieldalignment
+        # `err` shadowed in an inner scope is idiomatic Go.
+        - shadow
+    gosec:
+      excludes:
+        # Every path the app opens is its own data folder or one the user chose.
+        - G304
+        # Files are the user's own: the usual 0644 and 0755 modes.
+        - G301
+        - G302
+        - G306
     gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
       disabled-checks:
+        # Pointers for speed would change service and binding signatures.
+        - hugeParam
+        - rangeValCopy
+        # Named results are a style choice, not a bug.
+        - unnamedResult
         - dupImport
         - ifElseChain
         - octalLiteral
         - whyNoLint
-        - wrapperFunc
-      enabled-tags:
-        - diagnostic
-        - style
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    thelper:
+      # A testing.TB parameter may be named t.
+      tb:
+        name: false
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: var-declaration
+        - name: var-naming
+    sloglint:
+      # slog.Info("msg", "key", value): key-value pairs, never slog.Attr.
+      kv-only: true
+      no-global: ""
+      static-msg: true
+      key-naming-case: snake
   exclusions:
-    generated: lax
+    generated: strict
     presets:
-      - comments
-      - common-false-positives
-      - legacy
       - std-error-handling
-    rules:
-      - linters:
-          - dupl
-          - errcheck
-          - gocritic
-          - gocyclo
-          - unparam
-        path: _test\.go
     paths:
-      - third_party$
-      - builtin$
-      - examples$
+      - frontend/node_modules
+    rules:
+      # Tests may ignore errors from cleanup, skip preallocation, and fix helper arguments.
+      - path: _test\.go
+        linters:
+          - errcheck
+          - errchkjson
+          - gosec
+          - forcetypeassert
+          - prealloc
+          - unparam
+      # The one-off CLIs read the paths the user typed.
+      - path: ^tools/
+        text: G70[36]
+        linters:
+          - gosec
+      # TestFolder's table cases are test bodies, not helpers.
+      - path: internal/repositories/folder_test\.go
+        text: should start from t.Helper
+        linters:
+          - thelper
+
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
-severity:
-  default: warning
-  rules:
-    - linters:
-        - dupl
-        - gocritic
-        - misspell
-        - prealloc
-        - staticcheck
-      severity: info
+
 formatters:
-  exclusions:
-    generated: lax
-    paths:
-      - third_party$
-      - builtin$
-      - examples$
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/HardDie/DeckBuilder
